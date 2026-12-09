@@ -1,7 +1,7 @@
 import UIKit
 
 /// 列表单元格：白底、左侧歌曲名、右侧灰色时长；当前播放行文字为蓝色并带小喇叭。
-/// 选中时是蓝色渐变底加白字。
+/// 选中时是蓝色渐变底加白字。带箭头的行（艺人 / 专辑 / 更多）会在右侧画一个灰色箭头。
 final class SkeuoTableViewCell: UITableViewCell {
 
     static let reuseID = "SkeuoTableViewCell"
@@ -10,7 +10,11 @@ final class SkeuoTableViewCell: UITableViewCell {
     let detailLabel = UILabel()
 
     private let indicatorView = UIImageView()
+    private let chevronView = UIImageView()
+    private var detailTrailingDefault: NSLayoutConstraint?
+    private var detailTrailingWithChevron: NSLayoutConstraint?
     private var isPlaying = false
+    private var isAction = false
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -27,6 +31,13 @@ final class SkeuoTableViewCell: UITableViewCell {
         indicatorView.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(indicatorView)
 
+        chevronView.image = SkeuoIcon.image(.chevron, size: 14)
+        chevronView.tintColor = SkeuoTheme.Color.textSecondary
+        chevronView.contentMode = .scaleAspectFit
+        chevronView.isHidden = true
+        chevronView.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(chevronView)
+
         titleLabel.font = SkeuoTheme.Font.rowTitle()
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(titleLabel)
@@ -35,6 +46,17 @@ final class SkeuoTableViewCell: UITableViewCell {
         detailLabel.textAlignment = .right
         detailLabel.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(detailLabel)
+
+        let trailingDefault = detailLabel.trailingAnchor.constraint(
+            equalTo: contentView.trailingAnchor,
+            constant: -26
+        )
+        let trailingWithChevron = detailLabel.trailingAnchor.constraint(
+            equalTo: chevronView.leadingAnchor,
+            constant: -8
+        )
+        detailTrailingDefault = trailingDefault
+        detailTrailingWithChevron = trailingWithChevron
 
         NSLayoutConstraint.activate([
             indicatorView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 7),
@@ -46,8 +68,14 @@ final class SkeuoTableViewCell: UITableViewCell {
             titleLabel.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
             titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: detailLabel.leadingAnchor, constant: -8),
 
-            detailLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -26),
-            detailLabel.centerYAnchor.constraint(equalTo: contentView.centerYAnchor)
+            detailLabel.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+
+            chevronView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -12),
+            chevronView.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+            chevronView.widthAnchor.constraint(equalToConstant: 14),
+            chevronView.heightAnchor.constraint(equalToConstant: 18),
+
+            trailingDefault
         ])
 
         applyColors(selected: false)
@@ -65,15 +93,34 @@ final class SkeuoTableViewCell: UITableViewCell {
     override func prepareForReuse() {
         super.prepareForReuse()
         isPlaying = false
+        isAction = false
         indicatorView.isHidden = true
+        chevronView.isHidden = true
+        detailTrailingWithChevron?.isActive = false
+        detailTrailingDefault?.isActive = true
         applyColors(selected: false)
     }
 
-    func configure(title: String, detail: String?, isPlaying: Bool = false) {
+    func configure(
+        title: String,
+        detail: String? = nil,
+        isPlaying: Bool = false,
+        showsChevron: Bool = false,
+        isAction: Bool = false
+    ) {
         titleLabel.text = title
         detailLabel.text = detail
         self.isPlaying = isPlaying
+        self.isAction = isAction
         indicatorView.isHidden = !isPlaying
+        chevronView.isHidden = !showsChevron
+        if showsChevron {
+            detailTrailingDefault?.isActive = false
+            detailTrailingWithChevron?.isActive = true
+        } else {
+            detailTrailingWithChevron?.isActive = false
+            detailTrailingDefault?.isActive = true
+        }
         applyColors(selected: isSelected)
         accessibilityLabel = [title, detail].compactMap { $0 }.joined(separator: "，")
     }
@@ -83,10 +130,18 @@ final class SkeuoTableViewCell: UITableViewCell {
             titleLabel.textColor = .white
             detailLabel.textColor = UIColor.white.withAlphaComponent(0.85)
             indicatorView.tintColor = .white
+            chevronView.tintColor = .white
         } else {
-            titleLabel.textColor = isPlaying ? SkeuoTheme.Color.playingBlue : SkeuoTheme.Color.textPrimary
+            if isPlaying {
+                titleLabel.textColor = SkeuoTheme.Color.playingBlue
+            } else if isAction {
+                titleLabel.textColor = SkeuoTheme.Color.actionBlue
+            } else {
+                titleLabel.textColor = SkeuoTheme.Color.textPrimary
+            }
             detailLabel.textColor = SkeuoTheme.Color.textSecondary
             indicatorView.tintColor = SkeuoTheme.Color.playingBlue
+            chevronView.tintColor = SkeuoTheme.Color.textSecondary
         }
     }
 }

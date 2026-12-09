@@ -67,6 +67,9 @@ final class ArtworkProvider {
     }
 
     private func load(_ track: Track) async -> UIImage? {
+        if track.location.hasPrefix("demo://") {
+            return synthesizedArtwork(for: track)
+        }
         switch track.source {
         case .localFile:
             return await loadLocalArtwork(track)
@@ -75,6 +78,89 @@ final class ArtworkProvider {
         case .stream:
             return nil
         }
+    }
+
+    /// 演示曲目没有真实封面：按专辑名生成一张稳定的渐变封面，列表与专辑网格里才有可看的图。
+    private func synthesizedArtwork(for track: Track) -> UIImage {
+        let key = track.id.rawValue as NSString
+        if let cached = cache.object(forKey: key) { return cached }
+
+        let size = CGSize(width: 600, height: 600)
+        let seed = Self.stableSeed(track.album ?? track.title)
+        let top = UIColor(
+            hue: CGFloat(seed % 360) / 360,
+            saturation: 0.5,
+            brightness: 0.6,
+            alpha: 1
+        )
+        let bottom = UIColor(
+            hue: CGFloat((seed + 36) % 360) / 360,
+            saturation: 0.66,
+            brightness: 0.24,
+            alpha: 1
+        )
+
+        let image = UIGraphicsImageRenderer(size: size).image { context in
+            let colors = [top.cgColor, bottom.cgColor] as CFArray
+            if let gradient = CGGradient(
+                colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                colors: colors,
+                locations: [0, 1]
+            ) {
+                context.cgContext.drawLinearGradient(
+                    gradient,
+                    start: .zero,
+                    end: CGPoint(x: size.width, y: size.height),
+                    options: []
+                )
+            }
+
+            // 斜向的柔光，让纯渐变不至于发平。
+            let glowColors = [
+                UIColor.white.withAlphaComponent(0.22).cgColor,
+                UIColor.white.withAlphaComponent(0).cgColor
+            ] as CFArray
+            if let glow = CGGradient(
+                colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                colors: glowColors,
+                locations: [0, 1]
+            ) {
+                context.cgContext.drawRadialGradient(
+                    glow,
+                    startCenter: CGPoint(x: size.width * 0.3, y: size.height * 0.24),
+                    startRadius: 0,
+                    endCenter: CGPoint(x: size.width * 0.3, y: size.height * 0.24),
+                    endRadius: size.width * 0.75,
+                    options: []
+                )
+            }
+
+            let initial = String((track.album ?? track.title).prefix(1)).uppercased()
+            let attributes: [NSAttributedString.Key: Any] = [
+                .font: SkeuoTheme.Font.coverInitial(),
+                .foregroundColor: UIColor.white.withAlphaComponent(0.9)
+            ]
+            let bounds = (initial as NSString).size(withAttributes: attributes)
+            (initial as NSString).draw(
+                at: CGPoint(
+                    x: (size.width - bounds.width) / 2,
+                    y: (size.height - bounds.height) / 2
+                ),
+                withAttributes: attributes
+            )
+        }
+
+        cache.setObject(image, forKey: key)
+        return image
+    }
+
+    /// 字符串的稳定散列：Swift 自带的 hashValue 每次启动都会变，不能用来决定颜色。
+    private static func stableSeed(_ text: String) -> Int {
+        var seed = 7
+        for scalar in text.unicodeScalars {
+            seed = (seed * 31 + Int(scalar.value)) % 100_000
+        }
+        return seed
     }
 
     private func loadLocalArtwork(_ track: Track) async -> UIImage? {

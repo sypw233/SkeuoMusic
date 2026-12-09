@@ -1,11 +1,41 @@
 import UIKit
 
+/// 图标的无障碍名称：图标按钮没有文字，VoiceOver 与界面走查都靠它。
+extension SkeuoIcon.Kind {
+
+    var accessibilityName: String {
+        switch self {
+        case .back: return "返回"
+        case .list: return "曲目列表"
+        case .playing: return "正在播放"
+        case .speaker: return "正在播放"
+        case .search: return "搜索"
+        case .previous: return "上一首"
+        case .play: return "播放"
+        case .pause: return "暂停"
+        case .next: return "下一首"
+        case .airplay: return "AirPlay"
+        case .repeatAll: return "重复"
+        case .repeatOne: return "重复一首"
+        case .shuffle: return "随机"
+        case .genius: return "Genius"
+        case .star, .starFilled: return "评分"
+        case .playlist: return "播放列表"
+        case .artist: return "艺人"
+        case .song: return "歌曲"
+        case .album: return "专辑"
+        case .more: return "更多"
+        case .chevron: return "更多"
+        }
+    }
+}
+
 /// 自绘单色图标。全部按 iOS 5 的线条粗细与视觉重量绘制，输出为模板图，由外部着色。
 enum SkeuoIcon {
 
     enum Kind: Equatable {
         case playlist, artist, song, album, more
-        case back, list, search, playing, speaker
+        case back, list, search, playing, speaker, chevron
         case previous, play, pause, next, airplay
         case repeatAll, repeatOne, shuffle, genius
         case star, starFilled
@@ -167,6 +197,15 @@ enum SkeuoIcon {
                 cg.restoreGState()
             }
             fillEllipse(cg, center: CGPoint(x: 0.5, y: 0.5), rx: 0.07, ry: 0.07)
+
+        case .chevron:
+            cg.setLineWidth(0.12)
+            cg.setLineCap(.round)
+            cg.setLineJoin(.round)
+            cg.move(to: CGPoint(x: 0.32, y: 0.18))
+            cg.addLine(to: CGPoint(x: 0.68, y: 0.5))
+            cg.addLine(to: CGPoint(x: 0.32, y: 0.82))
+            cg.strokePath()
 
         case .star, .starFilled:
             // 设计稿里五颗星都是实心星：未评分用暗一些的白色，评分后用纯白。

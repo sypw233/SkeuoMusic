@@ -92,6 +92,7 @@ final class SkeuoButton: UIControl {
             iconView.image = SkeuoIcon.image(kind, size: iconSize)
             iconView.isHidden = false
             titleLabel.isHidden = true
+            accessibilityLabel = kind.accessibilityName
         } else {
             iconView.isHidden = true
             titleLabel.isHidden = title.isEmpty
