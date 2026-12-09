@@ -16,25 +16,25 @@ final class RootTabBarController: SkeuoViewController {
     ])
     private var tabBarHeightConstraint: NSLayoutConstraint?
 
-    private lazy var playlistsViewController = PlaceholderViewController(
-        title: "播放列表",
-        message: "播放列表在后续里程碑实现。"
+    private lazy var playlistsViewController = PlaylistsViewController(
+        store: environment.library,
+        engine: environment.engine
     )
-    private lazy var artistsViewController = PlaceholderViewController(
-        title: "艺人",
-        message: "艺人聚合在后续里程碑实现。"
+    private lazy var artistsViewController = ArtistsViewController(
+        store: environment.library,
+        engine: environment.engine
     )
     private lazy var libraryViewController = LibraryViewController(
         store: environment.library,
         engine: environment.engine
     )
-    private lazy var albumsViewController = PlaceholderViewController(
-        title: "专辑",
-        message: "专辑聚合在后续里程碑实现。"
+    private lazy var albumsViewController = AlbumsViewController(
+        store: environment.library,
+        engine: environment.engine
     )
-    private lazy var moreViewController = PlaceholderViewController(
-        title: "更多",
-        message: "设置与更多功能在后续里程碑实现。"
+    private lazy var moreViewController = MoreViewController(
+        store: environment.library,
+        engine: environment.engine
     )
 
     private lazy var tabViewControllers: [UIViewController] = [
@@ -75,6 +75,10 @@ final class RootTabBarController: SkeuoViewController {
             self?.show(index: index)
         }
         show(index: currentIndex)
+
+        if environment.isDemoMode {
+            prepareDemoQueue()
+        }
     }
 
     override func viewDidLayoutSubviews() {
@@ -105,6 +109,17 @@ final class RootTabBarController: SkeuoViewController {
 
         currentIndex = index
         tabBar.select(index: index)
+    }
+
+    /// 演示模式：先把队列装好并开始播放，这样“正在播放”页一打开就有内容。
+    private func prepareDemoQueue() {
+        Task { @MainActor in
+            await environment.library.reload()
+            let tracks = environment.library.tracks
+            guard !tracks.isEmpty else { return }
+            await environment.engine.setQueue(tracks, startAt: 0)
+            environment.engine.play()
+        }
     }
 
     private func presentNowPlaying() {
