@@ -33,7 +33,10 @@ final class EqualizerPlayerEngine: PlayerEngine {
     private let playerNode = AVAudioPlayerNode()
     private let eqNode = AVAudioUnitEQ(numberOfBands: EqualizerBands.frequencies.count)
     private var audioFile: AVAudioFile?
+    private var currentAsset: PlayableAsset?
     private var isUsingAudioEngine = false
+    /// 每次加载新曲目 +1：旧曲目的结束回调迟到时靠它丢弃，避免串台。
+    private var loadGeneration = 0
     /// 当前调度片段的起点（秒），用于把节点时间换算成曲内时间。
     private var segmentStart: TimeInterval = 0
     private var progressTimer: Timer?
@@ -76,22 +79,44 @@ final class EqualizerPlayerEngine: PlayerEngine {
 
     func play() {
         if isUsingAudioEngine {
-            guard audioFile != nil else { return }
-            if !audioEngine.isRunning {
-                do {
-                    try audioEngine.start()
-                } catch {
-                    continuation.yield(.failed("音频引擎启动失败：\(error.localizedDescription)"))
-                    return
-                }
+            if audioFile != nil, startEngineIfNeeded() {
+                playerNode.play()
+                setState(.playing)
+                refreshNowPlaying()
+                return
             }
-            playerNode.play()
-        } else {
-            guard streamPlayer.currentItem != nil else { return }
-            streamPlayer.play()
+            // 均衡器链路起不来（例如模拟器没有输出设备）时退回 AVPlayer，保证还能播。
+            if let asset = currentAsset {
+                loadStream(asset)
+            } else {
+                return
+            }
         }
+        guard streamPlayer.currentItem != nil else { return }
+        streamPlayer.play()
         setState(.playing)
         refreshNowPlaying()
+    }
+
+    /// 启动音频引擎；失败时换一种接法（让引擎自己协商格式）再试一次。
+    private func startEngineIfNeeded() -> Bool {
+        if audioEngine.isRunning { return true }
+        do {
+            try audioEngine.start()
+            return true
+        } catch {
+            audioEngine.disconnectNodeOutput(playerNode)
+            audioEngine.disconnectNodeOutput(eqNode)
+            audioEngine.connect(playerNode, to: eqNode, format: nil)
+            audioEngine.connect(eqNode, to: audioEngine.mainMixerNode, format: nil)
+            do {
+                try audioEngine.start()
+                return true
+            } catch {
+                continuation.yield(.failed("音频引擎启动失败：\(error.localizedDescription)"))
+                return false
+            }
+        }
     }
 
     func pause() {
@@ -152,6 +177,7 @@ final class EqualizerPlayerEngine: PlayerEngine {
     private func loadCurrent() async {
         guard let track = queue.current else { return }
 
+        loadGeneration += 1
         continuation.yield(.trackChanged(track))
         setState(.loading)
 
@@ -163,6 +189,7 @@ final class EqualizerPlayerEngine: PlayerEngine {
 
         do {
             let asset = try await source.playableAsset(for: track)
+            currentAsset = asset
             if !asset.isStreaming, let file = try? AVAudioFile(forReading: asset.url) {
                 load(file: file)
             } else {
@@ -194,10 +221,10 @@ final class EqualizerPlayerEngine: PlayerEngine {
         audioEngine.connect(eqNode, to: audioEngine.mainMixerNode, format: file.processingFormat)
         EqualizerController.shared.apply(to: eqNode)
 
-        do {
-            try audioEngine.start()
-        } catch {
-            continuation.yield(.failed("音频引擎启动失败：\(error.localizedDescription)"))
+        guard startEngineIfNeeded() else {
+            // 均衡器链路不可用：退回 AVPlayer，功能不因此不可用。
+            if let asset = currentAsset { loadStream(asset) }
+            return
         }
 
         schedule(file: file, from: 0)
@@ -209,6 +236,7 @@ final class EqualizerPlayerEngine: PlayerEngine {
         let remaining = file.length - frame
         guard remaining > 0 else { return }
         segmentStart = Double(frame) / file.processingFormat.sampleRate
+        let generation = loadGeneration
         playerNode.scheduleSegment(
             file,
             startingFrame: frame,
@@ -217,7 +245,11 @@ final class EqualizerPlayerEngine: PlayerEngine {
             completionCallbackType: .dataPlayedBack
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
-                await self?.handleItemEnded()
+                guard let self,
+                      self.loadGeneration == generation,
+                      self.isUsingAudioEngine,
+                      self.audioEngine.isRunning else { return }
+                await self.handleItemEnded()
             }
         }
     }
@@ -327,13 +359,15 @@ final class EqualizerPlayerEngine: PlayerEngine {
         if let endObserver {
             NotificationCenter.default.removeObserver(endObserver)
         }
+        let generation = loadGeneration
         endObserver = NotificationCenter.default.addObserver(
             forName: .AVPlayerItemDidPlayToEndTime,
             object: item,
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
-                await self?.handleItemEnded()
+                guard let self, self.loadGeneration == generation else { return }
+                await self.handleItemEnded()
             }
         }
     }

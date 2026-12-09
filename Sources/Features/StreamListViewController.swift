@@ -7,6 +7,7 @@ final class StreamListViewController: SkeuoTablePageViewController {
     private let source: StreamSource
     private let engine: PlayerEngine
     private var tracks: [Track] = []
+    private let emptyLabel = UILabel()
 
     init(source: StreamSource, engine: PlayerEngine) {
         self.source = source
@@ -29,6 +30,20 @@ final class StreamListViewController: SkeuoTablePageViewController {
         tableView.dataSource = self
         tableView.delegate = self
 
+        emptyLabel.text = "还没有流媒体\n点右上角「添加」填入音频直链"
+        emptyLabel.font = SkeuoTheme.Font.rowDetail()
+        emptyLabel.textColor = SkeuoTheme.Color.textSecondary
+        emptyLabel.textAlignment = .center
+        emptyLabel.numberOfLines = 0
+        emptyLabel.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(emptyLabel)
+        NSLayoutConstraint.activate([
+            emptyLabel.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
+            emptyLabel.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+            emptyLabel.leadingAnchor.constraint(greaterThanOrEqualTo: contentView.leadingAnchor, constant: 24),
+            emptyLabel.trailingAnchor.constraint(lessThanOrEqualTo: contentView.trailingAnchor, constant: -24)
+        ])
+
         reload()
     }
 
@@ -36,6 +51,7 @@ final class StreamListViewController: SkeuoTablePageViewController {
         Task { @MainActor [weak self] in
             guard let self else { return }
             self.tracks = (try? await self.source.fetchTracks()) ?? []
+            self.emptyLabel.isHidden = !self.tracks.isEmpty
             self.tableView.reloadData()
         }
     }
