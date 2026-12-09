@@ -219,7 +219,8 @@ final class NowPlayingViewController: SkeuoViewController {
                 constant: SkeuoTheme.Metrics.statusBarHeight + SkeuoTheme.Metrics.playerNavBarHeight
             ),
 
-            morePanel.topAnchor.constraint(equalTo: navBar.bottomAnchor),
+            // 面板盖在封面上沿，和 iOS 5「其他音频控制」一致。
+            morePanel.topAnchor.constraint(equalTo: artworkView.topAnchor),
             morePanel.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             morePanel.trailingAnchor.constraint(equalTo: view.trailingAnchor),
 
@@ -285,6 +286,7 @@ final class NowPlayingViewController: SkeuoViewController {
             volumeArea.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             volumeArea.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             volumeArea.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            volumeArea.heightAnchor.constraint(equalToConstant: SkeuoTheme.Metrics.volumeAreaHeight),
 
             volumeSlider.topAnchor.constraint(equalTo: volumeArea.topAnchor, constant: 12),
             volumeSlider.leadingAnchor.constraint(equalTo: volumeArea.leadingAnchor, constant: 30),

@@ -5,8 +5,8 @@ import Foundation
 /// 车机上看到的那份列表，和应用里的曲库是同一份数据。
 enum CarPlayContent {
 
-    /// 车机一屏能给的条目上限，超出就截断。
-    static let maxItems = 60
+    /// `CPListSection` 每段最多 12 项，超出的会被框架静默丢弃，这里主动按上限截断。
+    static let maxItems = 12
 
     @MainActor
     static func listTemplate(tracks: [Track], onSelect: @escaping (Int) -> Void) -> CPListTemplate {
