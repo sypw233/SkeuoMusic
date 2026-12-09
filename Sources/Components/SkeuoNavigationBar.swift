@@ -19,6 +19,7 @@ final class SkeuoNavigationBar: UIView {
     private let artistLabel = UILabel()
     private let stackTitleLabel = UILabel()
     private let albumLabel = UILabel()
+    private let titleStack = UIStackView()
 
     private let backButton = SkeuoButton(icon: .back)
     private let actionButton = SkeuoButton(title: "")
@@ -44,9 +45,7 @@ final class SkeuoNavigationBar: UIView {
     func setTitle(_ text: String) {
         titleLabel.text = text
         titleLabel.isHidden = false
-        artistLabel.isHidden = true
-        stackTitleLabel.isHidden = true
-        albumLabel.isHidden = true
+        titleStack.isHidden = true
     }
 
     /// 正在播放页的三行标题栈：艺人 / 歌名 / 专辑。
@@ -55,8 +54,8 @@ final class SkeuoNavigationBar: UIView {
         stackTitleLabel.text = title
         albumLabel.text = album
         titleLabel.isHidden = true
+        titleStack.isHidden = false
         artistLabel.isHidden = (artist == nil)
-        stackTitleLabel.isHidden = false
         albumLabel.isHidden = (album == nil)
     }
 
@@ -137,17 +136,31 @@ final class SkeuoNavigationBar: UIView {
             label.font = SkeuoTheme.Font.navStackSecondary()
             label.textColor = SkeuoTheme.Color.textOnDarkSecondary
             label.textAlignment = .center
+            label.lineBreakMode = .byTruncatingTail
+            label.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
             label.translatesAutoresizingMaskIntoConstraints = false
-            barArea.addSubview(label)
         }
 
         stackTitleLabel.font = SkeuoTheme.Font.navStackPrimary()
         stackTitleLabel.textColor = SkeuoTheme.Color.textOnDark
         stackTitleLabel.textAlignment = .center
+        stackTitleLabel.lineBreakMode = .byTruncatingTail
         stackTitleLabel.shadowColor = UIColor.black.withAlphaComponent(0.7)
         stackTitleLabel.shadowOffset = CGSize(width: 0, height: -1)
+        stackTitleLabel.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
         stackTitleLabel.translatesAutoresizingMaskIntoConstraints = false
-        barArea.addSubview(stackTitleLabel)
+
+        // 三行标题用竖直栈排布，超出时按行截断而不是互相重叠。
+        titleStack.axis = .vertical
+        titleStack.alignment = .center
+        titleStack.distribution = .fill
+        titleStack.spacing = 0
+        titleStack.translatesAutoresizingMaskIntoConstraints = false
+        titleStack.addArrangedSubview(artistLabel)
+        titleStack.addArrangedSubview(stackTitleLabel)
+        titleStack.addArrangedSubview(albumLabel)
+        titleStack.isHidden = true
+        barArea.addSubview(titleStack)
 
         backButton.translatesAutoresizingMaskIntoConstraints = false
         backButton.addTarget(self, action: #selector(handleBack), for: .touchUpInside)
@@ -197,15 +210,12 @@ final class SkeuoNavigationBar: UIView {
             titleLabel.leadingAnchor.constraint(greaterThanOrEqualTo: barArea.leadingAnchor, constant: 60),
             titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: barArea.trailingAnchor, constant: -60),
 
-            artistLabel.centerXAnchor.constraint(equalTo: barArea.centerXAnchor),
-            artistLabel.topAnchor.constraint(equalTo: barArea.topAnchor, constant: 4),
-            stackTitleLabel.centerXAnchor.constraint(equalTo: barArea.centerXAnchor),
-            stackTitleLabel.topAnchor.constraint(equalTo: artistLabel.bottomAnchor),
-            stackTitleLabel.leadingAnchor.constraint(greaterThanOrEqualTo: barArea.leadingAnchor, constant: 60),
-            stackTitleLabel.trailingAnchor.constraint(lessThanOrEqualTo: barArea.trailingAnchor, constant: -60),
-            albumLabel.centerXAnchor.constraint(equalTo: barArea.centerXAnchor),
-            albumLabel.topAnchor.constraint(equalTo: stackTitleLabel.bottomAnchor),
-            albumLabel.bottomAnchor.constraint(lessThanOrEqualTo: barArea.bottomAnchor, constant: -4),
+            titleStack.centerXAnchor.constraint(equalTo: barArea.centerXAnchor),
+            titleStack.centerYAnchor.constraint(equalTo: barArea.centerYAnchor),
+            titleStack.leadingAnchor.constraint(greaterThanOrEqualTo: barArea.leadingAnchor, constant: 60),
+            titleStack.trailingAnchor.constraint(lessThanOrEqualTo: barArea.trailingAnchor, constant: -60),
+            titleStack.topAnchor.constraint(greaterThanOrEqualTo: barArea.topAnchor, constant: 1),
+            titleStack.bottomAnchor.constraint(lessThanOrEqualTo: barArea.bottomAnchor, constant: -1),
 
             backButton.leadingAnchor.constraint(equalTo: barArea.leadingAnchor, constant: 8),
             backButton.centerYAnchor.constraint(equalTo: barArea.centerYAnchor),

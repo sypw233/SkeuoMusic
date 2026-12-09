@@ -35,7 +35,7 @@ final class NowPlayingViewController: SkeuoViewController {
     private let airplayButton = SkeuoButton(icon: .airplay, style: .plain, iconSize: 36)
     private let routePicker = AVRoutePickerView()
     private let volumeArea = UIView()
-    private let volumeSlider = SkeuoSlider()
+    private let volumeSlider = SkeuoSlider(trackHeight: 9, thumbSize: 26)
     private let systemVolumeView = MPVolumeView(frame: .zero)
 
     private var morePanelHeightConstraint: NSLayoutConstraint?
@@ -101,9 +101,9 @@ final class NowPlayingViewController: SkeuoViewController {
             - panelHeight
             - SkeuoTheme.Metrics.controlBandHeight
             - reserve
-        let side = max(120, min(view.bounds.width, available))
-        artworkWidthConstraint?.constant = side
-        artworkHeightConstraint?.constant = side
+        // 定稿设计稿里封面是通宽的：宽度铺满屏幕，高度占满导航栏与控制带之间的空间。
+        artworkWidthConstraint?.constant = view.bounds.width
+        artworkHeightConstraint?.constant = max(120, available)
     }
 
     // MARK: - 布局

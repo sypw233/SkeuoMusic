@@ -22,7 +22,8 @@ final class AppEnvironment {
 
     private(set) lazy var library: LibraryStore = {
         LibraryStore(
-            sources: self.isDemoMode ? [] : [self.localSource, self.mediaLibrarySource],
+            sources: self.isDemoMode ? [] : [self.localSource],
+            onDemandSources: self.isDemoMode ? [] : [self.mediaLibrarySource],
             presetTracks: self.isDemoMode ? DemoLibrary.tracks() : []
         )
     }()

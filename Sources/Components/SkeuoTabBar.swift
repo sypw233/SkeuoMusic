@@ -128,6 +128,7 @@ private final class SkeuoTabButton: UIControl {
         isAccessibilityElement = true
         accessibilityTraits = .button
         accessibilityLabel = item.title
+        accessibilityIdentifier = "tab-\(item.title)"
         updateAppearance()
     }
 

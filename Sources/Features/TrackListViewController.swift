@@ -33,6 +33,7 @@ final class TrackListViewController: SkeuoViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = SkeuoTheme.Color.nowPlayingBase
+        tableView.accessibilityIdentifier = "track-list-table"
 
         setupLayout()
         bindEngine()

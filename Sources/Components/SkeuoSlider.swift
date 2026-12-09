@@ -21,15 +21,18 @@ final class SkeuoSlider: UIControl {
         colors: [SkeuoTheme.Color.sliderThumbTop, SkeuoTheme.Color.sliderThumbBottom]
     )
 
-    private let trackHeight: CGFloat = 4
-    private let thumbSize: CGFloat = 20
+    private let trackHeight: CGFloat
+    private let thumbSize: CGFloat
 
     override var intrinsicContentSize: CGSize {
         CGSize(width: UIView.noIntrinsicMetric, height: thumbSize + 8)
     }
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
+    /// 搓擦条用细轨道，音量条用粗轨道（与定稿设计稿一致）。
+    init(trackHeight: CGFloat = 4, thumbSize: CGFloat = 20) {
+        self.trackHeight = trackHeight
+        self.thumbSize = thumbSize
+        super.init(frame: .zero)
 
         track.backgroundColor = SkeuoTheme.Color.sliderTrack
         track.layer.borderWidth = 1

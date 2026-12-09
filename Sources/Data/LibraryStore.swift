@@ -6,21 +6,39 @@ import Foundation
 final class LibraryStore {
 
     private let sources: [TrackSource]
+    /// 需要用户明确授权的来源（系统资料库）：只在用户主动要求时才扫描，避免一启动就弹权限框。
+    private let onDemandSources: [TrackSource]
     private let presetTracks: [Track]
 
     private(set) var tracks: [Track] = []
     private(set) var lastError: String?
 
-    init(sources: [TrackSource], presetTracks: [Track] = []) {
+    init(
+        sources: [TrackSource],
+        onDemandSources: [TrackSource] = [],
+        presetTracks: [Track] = []
+    ) {
         self.sources = sources
+        self.onDemandSources = onDemandSources
         self.presetTracks = presetTracks
     }
 
+    /// 启动时的常规刷新：只扫不需要授权的来源。
     func reload() async {
+        await reload(includingOnDemand: false)
+    }
+
+    /// 用户主动点“重新扫描”时调用：连同系统资料库一起扫（会触发系统授权弹窗）。
+    func reloadIncludingOnDemand() async {
+        await reload(includingOnDemand: true)
+    }
+
+    private func reload(includingOnDemand: Bool) async {
         var result: [Track] = presetTracks
         var errors: [String] = []
 
-        for source in sources {
+        let activeSources = includingOnDemand ? sources + onDemandSources : sources
+        for source in activeSources {
             do {
                 let fetched = try await source.fetchTracks()
                 result.append(contentsOf: fetched)

@@ -96,8 +96,8 @@ enum SkeuoTheme {
 
     enum Font {
         static func navTitle() -> UIFont { named("Helvetica-Bold", size: 20, fallback: .bold) }
-        static func navStackPrimary() -> UIFont { named("Helvetica-Bold", size: 15, fallback: .bold) }
-        static func navStackSecondary() -> UIFont { named("Helvetica", size: 12, fallback: .regular) }
+        static func navStackPrimary() -> UIFont { named("Helvetica-Bold", size: 13, fallback: .bold) }
+        static func navStackSecondary() -> UIFont { named("Helvetica", size: 11, fallback: .regular) }
         static func rowTitle() -> UIFont { named("Helvetica", size: 20, fallback: .regular) }
         static func rowDetail() -> UIFont { named("Helvetica", size: 17, fallback: .regular) }
         static func darkRow() -> UIFont { named("Helvetica-Bold", size: 18, fallback: .bold) }

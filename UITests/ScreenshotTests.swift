@@ -1,6 +1,6 @@
 import XCTest
 
-/// 界面走查：在模拟器里把主要页面各拍一张，CI 会把截图带回仓库，用来和设计稿逐张比对。
+/// 界面走查：在模拟器里把主要页面各拍一张，CI 会把截图打成 artifact，用来和设计稿逐张比对。
 /// 启动时带 `--demo-seed`，应用会注入演示曲目，页面才有内容可拍。
 final class ScreenshotTests: XCTestCase {
 
@@ -18,6 +18,8 @@ final class ScreenshotTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-seed"]
         app.launch()
+
+        dismissSystemAlerts(app)
 
         // 歌曲列表（默认页）
         XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 20))
@@ -39,34 +41,64 @@ final class ScreenshotTests: XCTestCase {
 
         // 曲目列表
         app.buttons["曲目列表"].tap()
+        let trackList = app.descendants(matching: .any).matching(identifier: "track-list-table").firstMatch
+        XCTAssertTrue(trackList.waitForExistence(timeout: 10), "曲目列表页没有打开")
         settle()
         capture("04-track-list", app: app)
 
-        // 回到列表页
-        app.buttons["返回"].firstMatch.tap()
-        settle()
-        app.buttons["返回"].firstMatch.tap()
-        settle()
+        // 回到列表页：一直点返回直到标签栏重新可点
+        let songsTab = tab(app, "歌曲")
+        for _ in 0..<4 {
+            if waitUntilHittable(songsTab, timeout: 1) { break }
+            let back = app.buttons["返回"].firstMatch
+            guard back.exists, back.isHittable else { break }
+            back.tap()
+            settle()
+        }
+        XCTAssertTrue(waitUntilHittable(songsTab, timeout: 10), "没有回到标签栏页面")
 
         // 其余四个标签页
-        app.buttons["播放列表"].tap()
-        settle()
-        capture("05-playlists", app: app)
-
-        app.buttons["艺人"].tap()
-        settle()
-        capture("06-artists", app: app)
-
-        app.buttons["专辑"].tap()
-        settle()
-        capture("07-albums", app: app)
-
-        app.buttons["更多"].tap()
-        settle()
-        capture("08-more", app: app)
+        for (name, file) in [
+            ("播放列表", "05-playlists"),
+            ("艺人", "06-artists"),
+            ("专辑", "07-albums"),
+            ("更多", "08-more")
+        ] {
+            let tab = tab(app, name)
+            XCTAssertTrue(waitUntilHittable(tab, timeout: 10), "找不到标签：\(name)")
+            tab.tap()
+            settle()
+            capture(file, app: app)
+        }
     }
 
     // MARK: - 辅助
+
+    private func tab(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "tab-\(name)").firstMatch
+    }
+
+    private func waitUntilHittable(_ element: XCUIElement, timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if element.exists, element.isHittable { return true }
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        return element.exists && element.isHittable
+    }
+
+    /// 权限弹窗由系统界面弹出，不属于被测应用，这里统一关掉，避免挡住截图。
+    private func dismissSystemAlerts(_ app: XCUIApplication) {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for candidate in [app, springboard] {
+            let alert = candidate.alerts.firstMatch
+            guard alert.waitForExistence(timeout: 3) else { continue }
+            let deny = alert.buttons.element(boundBy: 0)
+            if deny.exists {
+                deny.tap()
+            }
+        }
+    }
 
     private func settle() {
         // 页面切换与封面加载都有动画，留一点时间让画面稳定。

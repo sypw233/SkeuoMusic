@@ -56,8 +56,12 @@ final class MoreViewController: SkeuoTablePageViewController {
 
     // MARK: - 数据
 
-    private func reloadLibrary() async {
-        await store.reload()
+    private func reloadLibrary(includingMediaLibrary: Bool = false) async {
+        if includingMediaLibrary {
+            await store.reloadIncludingOnDemand()
+        } else {
+            await store.reload()
+        }
         rebuildSections()
     }
 
@@ -71,7 +75,7 @@ final class MoreViewController: SkeuoTablePageViewController {
                 },
                 Row(title: "重新扫描资料库", detail: "\(store.tracks.count) 首", isAction: false) { [weak self] in
                     Task { @MainActor in
-                        await self?.reloadLibrary()
+                        await self?.reloadLibrary(includingMediaLibrary: true)
                     }
                 }
             ]
