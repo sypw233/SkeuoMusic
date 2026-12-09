@@ -3,20 +3,12 @@ import UIKit
 /// 歌曲列表页：自绘导航栏 + 搜索条 + 表格，点行开始播放。
 /// 当前播放行文字为蓝色并带小喇叭；右上角有“导入”，有正在播放的曲目时旁边多一个正在播放按钮。
 @MainActor
-final class LibraryViewController: SkeuoViewController {
+final class LibraryViewController: SkeuoTablePageViewController {
 
     var onOpenNowPlaying: (() -> Void)?
 
     private let store: LibraryStore
     private let engine: PlayerEngine
-
-    private let navBar = SkeuoNavigationBar(title: "歌曲", actionTitle: "导入")
-    private let searchStrip = SkeuoGradientView(
-        colors: [SkeuoTheme.Color.searchStripTop, SkeuoTheme.Color.searchStripBottom]
-    )
-    private let searchField = SkeuoSearchField(placeholder: "搜索")
-    private let tableView = UITableView(frame: .zero, style: .plain)
-    private let statusLabel = UILabel()
     private lazy var importer = ImportCoordinator()
 
     private var visibleTracks: [Track] = []
@@ -26,7 +18,7 @@ final class LibraryViewController: SkeuoViewController {
     init(store: LibraryStore, engine: PlayerEngine) {
         self.store = store
         self.engine = engine
-        super.init(nibName: nil, bundle: nil)
+        super.init(title: "歌曲", actionTitle: "导入")
     }
 
     required init?(coder: NSCoder) {
@@ -39,7 +31,10 @@ final class LibraryViewController: SkeuoViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        setupLayout()
+
+        registerStandardCell()
+        tableView.dataSource = self
+        tableView.delegate = self
 
         navBar.onAction = { [weak self] in
             guard let self else { return }
@@ -48,7 +43,7 @@ final class LibraryViewController: SkeuoViewController {
         navBar.onSecondaryAction = { [weak self] in
             self?.onOpenNowPlaying?()
         }
-        searchField.onChange = { [weak self] text in
+        onSearch = { [weak self] text in
             self?.applyQuery(text)
         }
         importer.onFinished = { [weak self] in
@@ -70,66 +65,6 @@ final class LibraryViewController: SkeuoViewController {
         super.viewWillDisappear(animated)
         eventTask?.cancel()
         eventTask = nil
-    }
-
-    // MARK: - 布局
-
-    private func setupLayout() {
-        navBar.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(navBar)
-
-        searchStrip.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(searchStrip)
-
-        searchField.translatesAutoresizingMaskIntoConstraints = false
-        searchStrip.addSubview(searchField)
-
-        tableView.translatesAutoresizingMaskIntoConstraints = false
-        tableView.dataSource = self
-        tableView.delegate = self
-        tableView.register(SkeuoTableViewCell.self, forCellReuseIdentifier: SkeuoTableViewCell.reuseID)
-        tableView.rowHeight = SkeuoTheme.Metrics.rowHeight
-        tableView.backgroundColor = SkeuoTheme.Color.tableBackground
-        tableView.separatorColor = SkeuoTheme.Color.tableSeparator
-        tableView.keyboardDismissMode = .onDrag
-        view.addSubview(tableView)
-
-        statusLabel.translatesAutoresizingMaskIntoConstraints = false
-        statusLabel.font = SkeuoTheme.Font.rowDetail()
-        statusLabel.textColor = SkeuoTheme.Color.textSecondary
-        statusLabel.numberOfLines = 0
-        statusLabel.textAlignment = .center
-        view.addSubview(statusLabel)
-
-        NSLayoutConstraint.activate([
-            navBar.topAnchor.constraint(equalTo: view.topAnchor),
-            navBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            navBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            navBar.bottomAnchor.constraint(
-                equalTo: view.safeAreaLayoutGuide.topAnchor,
-                constant: SkeuoTheme.Metrics.navBarHeight
-            ),
-
-            searchStrip.topAnchor.constraint(equalTo: navBar.bottomAnchor),
-            searchStrip.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            searchStrip.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            searchStrip.heightAnchor.constraint(equalToConstant: SkeuoTheme.Metrics.searchStripHeight),
-
-            searchField.leadingAnchor.constraint(equalTo: searchStrip.leadingAnchor, constant: 12),
-            searchField.trailingAnchor.constraint(equalTo: searchStrip.trailingAnchor, constant: -12),
-            searchField.centerYAnchor.constraint(equalTo: searchStrip.centerYAnchor),
-            searchField.heightAnchor.constraint(equalToConstant: SkeuoTheme.Metrics.searchFieldHeight),
-
-            tableView.topAnchor.constraint(equalTo: searchStrip.bottomAnchor),
-            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-
-            statusLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            statusLabel.centerYAnchor.constraint(equalTo: tableView.centerYAnchor),
-            statusLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24),
-            statusLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24)
-        ])
     }
 
     // MARK: - 数据
@@ -157,13 +92,11 @@ final class LibraryViewController: SkeuoViewController {
 
     private func updateStatus() {
         if store.tracks.isEmpty {
-            statusLabel.text = "还没有音乐。点右上角“导入”，或用电脑把音频文件放进应用的 Music 目录。"
-            statusLabel.isHidden = false
+            setStatus("还没有音乐。点右上角“导入”，或用电脑把音频文件放进应用的 Music 目录。")
         } else if visibleTracks.isEmpty {
-            statusLabel.text = "没有匹配“\(query)”的歌曲。"
-            statusLabel.isHidden = false
+            setStatus("没有匹配“\(query)”的歌曲。")
         } else {
-            statusLabel.isHidden = true
+            setStatus(nil)
         }
     }
 
