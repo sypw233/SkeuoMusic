@@ -1,28 +1,52 @@
+import AVFoundation
 import AVKit
 import MediaPlayer
 import UIKit
 
-/// 正在播放页：骨架版。封面、控件质感与排版在设计稿确定后重做，
-/// 音量与 AirPlay 暂时使用系统控件，后续替换为自绘外观加隐藏系统控件的方案。
+/// 正在播放页（按定稿设计稿）：
+/// 顶部三行标题栈导航栏；专辑封面通宽；封面下方是深灰亮面控制带（上一首 / 暂停 / 下一首 / AirPlay）
+/// 与音量滑块。轻点封面切换“更多控制”面板：搓擦条、时间、曲目序号与重复 / Genius / 随机。
 @MainActor
-final class NowPlayingViewController: UIViewController {
+final class NowPlayingViewController: SkeuoViewController {
 
     private let engine: PlayerEngine
-    private let navBar = SkeuoNavigationBar(title: "正在播放", actionTitle: "完成")
-    private let artworkView = UIView()
-    private let titleLabel = UILabel()
-    private let detailLabel = UILabel()
+
+    private let navBar = SkeuoNavigationBar(title: "", showsBack: true)
+    private let morePanel = SkeuoGradientView(
+        colors: [SkeuoTheme.Color.morePanelTop, SkeuoTheme.Color.morePanelBottom]
+    )
+    private let indexLabel = UILabel()
     private let elapsedLabel = UILabel()
     private let remainingLabel = UILabel()
     private let progressSlider = SkeuoSlider()
-    private let previousButton = SkeuoButton(title: "上一首", style: .glass)
-    private let playPauseButton = SkeuoButton(title: "播放", style: .glass)
-    private let nextButton = SkeuoButton(title: "下一首", style: .glass)
-    private let volumeView = MPVolumeView()
-    private let routePicker = AVRoutePickerView()
+    private let repeatButton = SkeuoButton(icon: .repeatAll, style: .plain, iconSize: 28)
+    private let geniusButton = SkeuoButton(icon: .genius, style: .plain, iconSize: 32)
+    private let shuffleButton = SkeuoButton(icon: .shuffle, style: .plain, iconSize: 28)
 
-    private var eventTask: Task<Void, Never>?
+    private let artworkView = UIImageView()
+    private let messageLabel = UILabel()
+    private let controlBand = SkeuoGradientView(
+        colors: [SkeuoTheme.Color.controlBandTop, SkeuoTheme.Color.controlBandBottom]
+    )
+    private let bandHighlight = UIView()
+    private let previousButton = SkeuoButton(icon: .previous, style: .plain, iconSize: 36)
+    private let playPauseButton = SkeuoButton(icon: .play, style: .plain, iconSize: 36)
+    private let nextButton = SkeuoButton(icon: .next, style: .plain, iconSize: 36)
+    private let airplayButton = SkeuoButton(icon: .airplay, style: .plain, iconSize: 36)
+    private let routePicker = AVRoutePickerView()
+    private let volumeArea = UIView()
+    private let volumeSlider = SkeuoSlider()
+    private let systemVolumeView = MPVolumeView(frame: .zero)
+
+    private var morePanelHeightConstraint: NSLayoutConstraint?
+    private var artworkWidthConstraint: NSLayoutConstraint?
+    private var artworkHeightConstraint: NSLayoutConstraint?
+    private var showsMoreControls = false
     private var isScrubbing = false
+    private var eventTask: Task<Void, Never>?
+    private var artworkTask: Task<Void, Never>?
+    private var volumeObservation: NSKeyValueObservation?
+    private weak var systemVolumeSlider: UISlider?
 
     init(engine: PlayerEngine) {
         self.engine = engine
@@ -33,81 +57,148 @@ final class NowPlayingViewController: UIViewController {
         fatalError("init(coder:) has not been implemented")
     }
 
+    deinit {
+        eventTask?.cancel()
+        artworkTask?.cancel()
+        volumeObservation?.invalidate()
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = SkeuoTheme.Color.nowPlayingBase
 
         setupLayout()
         setupActions()
+        bindSystemVolume()
         bindEngine()
+        refreshFromEngine()
 
-        navBar.onAction = { [weak self] in
+        navBar.setActionIcon(.list)
+        navBar.onBack = { [weak self] in
             self?.dismiss(animated: true)
+        }
+        navBar.onAction = { [weak self] in
+            self?.presentTrackList()
         }
     }
 
-    override func viewDidDisappear(_ animated: Bool) {
-        super.viewDidDisappear(animated)
-        eventTask?.cancel()
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if systemVolumeSlider == nil {
+            systemVolumeSlider = findSlider(in: systemVolumeView)
+            systemVolumeSlider?.addTarget(self, action: #selector(handleSystemVolumeChanged), for: .valueChanged)
+        }
     }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+
+        let panelHeight = showsMoreControls ? SkeuoTheme.Metrics.morePanelHeight : 0
+        let reserve: CGFloat = 10 + 30 + view.safeAreaInsets.bottom + 8
+        let available = view.bounds.height
+            - view.safeAreaInsets.top
+            - SkeuoTheme.Metrics.navBarHeight
+            - panelHeight
+            - SkeuoTheme.Metrics.controlBandHeight
+            - reserve
+        let side = max(120, min(view.bounds.width, available))
+        artworkWidthConstraint?.constant = side
+        artworkHeightConstraint?.constant = side
+    }
+
+    // MARK: - 布局
 
     private func setupLayout() {
         navBar.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(navBar)
 
-        artworkView.backgroundColor = UIColor.black.withAlphaComponent(0.35)
-        artworkView.layer.cornerRadius = SkeuoTheme.Metrics.artworkCornerRadius
-        artworkView.layer.borderWidth = 1
-        artworkView.layer.borderColor = UIColor.black.withAlphaComponent(0.6).cgColor
-        artworkView.translatesAutoresizingMaskIntoConstraints = false
+        morePanel.translatesAutoresizingMaskIntoConstraints = false
+        morePanel.isHidden = true
+        morePanel.clipsToBounds = true
+        view.addSubview(morePanel)
 
-        titleLabel.font = SkeuoTheme.Font.navTitle()
-        titleLabel.textColor = .white
-        titleLabel.textAlignment = .center
-
-        detailLabel.font = SkeuoTheme.Font.rowDetail()
-        detailLabel.textColor = UIColor.white.withAlphaComponent(0.7)
-        detailLabel.textAlignment = .center
-        detailLabel.numberOfLines = 2
+        indexLabel.font = SkeuoTheme.Font.indexLabel()
+        indexLabel.textColor = SkeuoTheme.Color.textOnDark
+        indexLabel.textAlignment = .center
+        indexLabel.translatesAutoresizingMaskIntoConstraints = false
+        morePanel.addSubview(indexLabel)
 
         for label in [elapsedLabel, remainingLabel] {
-            label.font = SkeuoTheme.Font.rowDetail()
-            label.textColor = UIColor.white.withAlphaComponent(0.8)
+            label.font = SkeuoTheme.Font.timeLabel()
+            label.textColor = SkeuoTheme.Color.textOnDark
+            label.translatesAutoresizingMaskIntoConstraints = false
+            morePanel.addSubview(label)
         }
+        elapsedLabel.textAlignment = .left
+        remainingLabel.textAlignment = .right
         elapsedLabel.text = "0:00"
         remainingLabel.text = "-0:00"
 
-        volumeView.showsRouteButton = false
-        volumeView.translatesAutoresizingMaskIntoConstraints = false
-        routePicker.translatesAutoresizingMaskIntoConstraints = false
+        progressSlider.translatesAutoresizingMaskIntoConstraints = false
+        morePanel.addSubview(progressSlider)
 
-        let timeRow = UIStackView(arrangedSubviews: [elapsedLabel, progressSlider, remainingLabel])
-        timeRow.axis = .horizontal
-        timeRow.spacing = 8
-        timeRow.alignment = .center
+        let iconRow = UIStackView(arrangedSubviews: [repeatButton, geniusButton, shuffleButton])
+        iconRow.axis = .horizontal
+        iconRow.distribution = .equalCentering
+        iconRow.translatesAutoresizingMaskIntoConstraints = false
+        morePanel.addSubview(iconRow)
 
-        let controlRow = UIStackView(arrangedSubviews: [previousButton, playPauseButton, nextButton])
-        controlRow.axis = .horizontal
-        controlRow.distribution = .fillEqually
-        controlRow.spacing = 12
+        artworkView.contentMode = .scaleAspectFill
+        artworkView.clipsToBounds = true
+        artworkView.isUserInteractionEnabled = true
+        artworkView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(artworkView)
 
-        let volumeRow = UIStackView(arrangedSubviews: [volumeView, routePicker])
-        volumeRow.axis = .horizontal
-        volumeRow.spacing = 12
-        volumeRow.alignment = .center
+        messageLabel.font = SkeuoTheme.Font.rowDetail()
+        messageLabel.textColor = SkeuoTheme.Color.textOnDarkSecondary
+        messageLabel.textAlignment = .center
+        messageLabel.numberOfLines = 0
+        messageLabel.isHidden = true
+        messageLabel.translatesAutoresizingMaskIntoConstraints = false
+        artworkView.addSubview(messageLabel)
 
-        let stack = UIStackView(arrangedSubviews: [
-            artworkView,
-            titleLabel,
-            detailLabel,
-            timeRow,
-            controlRow,
-            volumeRow
+        controlBand.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(controlBand)
+
+        bandHighlight.backgroundColor = SkeuoTheme.Color.controlBandHighlight
+        bandHighlight.translatesAutoresizingMaskIntoConstraints = false
+        controlBand.addSubview(bandHighlight)
+
+        let bandGlow = SkeuoGlowView(color: UIColor.white.withAlphaComponent(0.3))
+        bandGlow.translatesAutoresizingMaskIntoConstraints = false
+        controlBand.addSubview(bandGlow)
+
+        let transportRow = UIStackView(arrangedSubviews: [
+            previousButton, playPauseButton, nextButton, airplayButton
         ])
-        stack.axis = .vertical
-        stack.spacing = 14
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(stack)
+        transportRow.axis = .horizontal
+        transportRow.distribution = .equalCentering
+        transportRow.translatesAutoresizingMaskIntoConstraints = false
+        controlBand.addSubview(transportRow)
+
+        // AirPlay：系统路由选择器叠在自绘按钮上，外观由我们控制，点击仍然走系统选择器。
+        routePicker.translatesAutoresizingMaskIntoConstraints = false
+        routePicker.alpha = 0.02
+        view.addSubview(routePicker)
+
+        volumeArea.backgroundColor = SkeuoTheme.Color.nowPlayingBase
+        volumeArea.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(volumeArea)
+
+        volumeSlider.translatesAutoresizingMaskIntoConstraints = false
+        volumeArea.addSubview(volumeSlider)
+
+        let panelHeight = morePanel.heightAnchor.constraint(equalToConstant: 0)
+        panelHeight.isActive = true
+        morePanelHeightConstraint = panelHeight
+
+        let artworkWidth = artworkView.widthAnchor.constraint(equalToConstant: 320)
+        artworkWidth.isActive = true
+        artworkWidthConstraint = artworkWidth
+
+        let artworkHeight = artworkView.heightAnchor.constraint(equalToConstant: 320)
+        artworkHeight.isActive = true
+        artworkHeightConstraint = artworkHeight
 
         NSLayoutConstraint.activate([
             navBar.topAnchor.constraint(equalTo: view.topAnchor),
@@ -117,24 +208,96 @@ final class NowPlayingViewController: UIViewController {
                 equalTo: view.safeAreaLayoutGuide.topAnchor,
                 constant: SkeuoTheme.Metrics.navBarHeight
             ),
-            stack.topAnchor.constraint(equalTo: navBar.bottomAnchor, constant: 20),
-            stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
-            stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
-            artworkView.heightAnchor.constraint(equalTo: artworkView.widthAnchor),
-            volumeView.heightAnchor.constraint(equalToConstant: 28),
-            routePicker.widthAnchor.constraint(equalToConstant: 40),
-            routePicker.heightAnchor.constraint(equalToConstant: 40)
+
+            morePanel.topAnchor.constraint(equalTo: navBar.bottomAnchor),
+            morePanel.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            morePanel.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+
+            indexLabel.topAnchor.constraint(equalTo: morePanel.topAnchor, constant: 6),
+            indexLabel.centerXAnchor.constraint(equalTo: morePanel.centerXAnchor),
+
+            elapsedLabel.leadingAnchor.constraint(equalTo: morePanel.leadingAnchor, constant: 14),
+            elapsedLabel.topAnchor.constraint(equalTo: indexLabel.bottomAnchor, constant: 4),
+            elapsedLabel.widthAnchor.constraint(equalToConstant: 56),
+
+            remainingLabel.trailingAnchor.constraint(equalTo: morePanel.trailingAnchor, constant: -14),
+            remainingLabel.topAnchor.constraint(equalTo: elapsedLabel.topAnchor),
+            remainingLabel.widthAnchor.constraint(equalToConstant: 56),
+
+            progressSlider.leadingAnchor.constraint(equalTo: elapsedLabel.trailingAnchor, constant: 8),
+            progressSlider.trailingAnchor.constraint(equalTo: remainingLabel.leadingAnchor, constant: -8),
+            progressSlider.centerYAnchor.constraint(equalTo: elapsedLabel.centerYAnchor),
+            progressSlider.heightAnchor.constraint(equalToConstant: 30),
+
+            iconRow.topAnchor.constraint(equalTo: elapsedLabel.bottomAnchor, constant: 4),
+            iconRow.leadingAnchor.constraint(equalTo: morePanel.leadingAnchor, constant: 40),
+            iconRow.trailingAnchor.constraint(equalTo: morePanel.trailingAnchor, constant: -40),
+            iconRow.heightAnchor.constraint(equalToConstant: SkeuoTheme.Metrics.minTouchTarget),
+
+            artworkView.topAnchor.constraint(equalTo: morePanel.bottomAnchor),
+            artworkView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+
+            messageLabel.centerXAnchor.constraint(equalTo: artworkView.centerXAnchor),
+            messageLabel.centerYAnchor.constraint(equalTo: artworkView.centerYAnchor),
+            messageLabel.leadingAnchor.constraint(equalTo: artworkView.leadingAnchor, constant: 24),
+            messageLabel.trailingAnchor.constraint(equalTo: artworkView.trailingAnchor, constant: -24),
+
+            controlBand.topAnchor.constraint(equalTo: artworkView.bottomAnchor),
+            controlBand.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            controlBand.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            controlBand.heightAnchor.constraint(equalToConstant: SkeuoTheme.Metrics.controlBandHeight),
+
+            bandHighlight.topAnchor.constraint(equalTo: controlBand.topAnchor),
+            bandHighlight.leadingAnchor.constraint(equalTo: controlBand.leadingAnchor),
+            bandHighlight.trailingAnchor.constraint(equalTo: controlBand.trailingAnchor),
+            bandHighlight.heightAnchor.constraint(equalToConstant: 1),
+
+            bandGlow.topAnchor.constraint(equalTo: controlBand.topAnchor),
+            bandGlow.centerXAnchor.constraint(equalTo: controlBand.centerXAnchor),
+            bandGlow.widthAnchor.constraint(equalTo: controlBand.widthAnchor, multiplier: 0.5),
+            bandGlow.heightAnchor.constraint(equalTo: controlBand.heightAnchor, multiplier: 0.5),
+
+            transportRow.centerYAnchor.constraint(equalTo: controlBand.centerYAnchor),
+            transportRow.leadingAnchor.constraint(equalTo: controlBand.leadingAnchor, constant: 26),
+            transportRow.trailingAnchor.constraint(equalTo: controlBand.trailingAnchor, constant: -26),
+
+            routePicker.topAnchor.constraint(equalTo: airplayButton.topAnchor),
+            routePicker.bottomAnchor.constraint(equalTo: airplayButton.bottomAnchor),
+            routePicker.leadingAnchor.constraint(equalTo: airplayButton.leadingAnchor),
+            routePicker.trailingAnchor.constraint(equalTo: airplayButton.trailingAnchor),
+
+            volumeArea.topAnchor.constraint(equalTo: controlBand.bottomAnchor),
+            volumeArea.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            volumeArea.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            volumeArea.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+
+            volumeSlider.topAnchor.constraint(equalTo: volumeArea.topAnchor, constant: 10),
+            volumeSlider.leadingAnchor.constraint(equalTo: volumeArea.leadingAnchor, constant: 20),
+            volumeSlider.trailingAnchor.constraint(equalTo: volumeArea.trailingAnchor, constant: -20),
+            volumeSlider.heightAnchor.constraint(equalToConstant: 30)
         ])
     }
 
+    // MARK: - 交互
+
     private func setupActions() {
+        artworkView.addGestureRecognizer(
+            UITapGestureRecognizer(target: self, action: #selector(handleArtworkTap))
+        )
+
         previousButton.addTarget(self, action: #selector(handlePrevious), for: .touchUpInside)
         playPauseButton.addTarget(self, action: #selector(handlePlayPause), for: .touchUpInside)
         nextButton.addTarget(self, action: #selector(handleNext), for: .touchUpInside)
 
+        repeatButton.addTarget(self, action: #selector(handleRepeat), for: .touchUpInside)
+        geniusButton.addTarget(self, action: #selector(handleGenius), for: .touchUpInside)
+        shuffleButton.addTarget(self, action: #selector(handleShuffle), for: .touchUpInside)
+
         progressSlider.addTarget(self, action: #selector(handleScrubBegan), for: .touchDown)
         progressSlider.addTarget(self, action: #selector(handleScrubChanged), for: .valueChanged)
         progressSlider.addTarget(self, action: #selector(handleScrubEnded), for: .editingDidEnd)
+
+        volumeSlider.addTarget(self, action: #selector(handleVolumeChanged), for: .valueChanged)
     }
 
     private func bindEngine() {
@@ -149,12 +312,9 @@ final class NowPlayingViewController: UIViewController {
     private func handle(_ event: PlaybackEvent) {
         switch event {
         case .trackChanged(let track):
-            titleLabel.text = track?.title
-            let detail = [track?.artist, track?.album].compactMap { $0 }.joined(separator: " — ")
-            detailLabel.text = detail
-            progressSlider.value = 0
+            refreshTrack(track)
         case .stateChanged(let state):
-            playPauseButton.setTitle(state == .playing ? "暂停" : "播放", for: .normal)
+            playPauseButton.setIcon(state == .playing ? .pause : .play)
         case .progress(let elapsed, let duration):
             guard !isScrubbing else { return }
             progressSlider.minimumValue = 0
@@ -163,7 +323,108 @@ final class NowPlayingViewController: UIViewController {
             elapsedLabel.text = Self.format(elapsed)
             remainingLabel.text = "-\(Self.format(max(duration - elapsed, 0)))"
         case .failed(let message):
-            detailLabel.text = message
+            messageLabel.text = message
+            messageLabel.isHidden = false
+        }
+    }
+
+    private func refreshFromEngine() {
+        refreshTrack(engine.currentTrack)
+        playPauseButton.setIcon(engine.state == .playing ? .pause : .play)
+        refreshModeButtons()
+    }
+
+    private func refreshTrack(_ track: Track?) {
+        navBar.setTitleStack(artist: track?.artist, title: track?.title, album: track?.album)
+
+        if let index = engine.currentIndex {
+            indexLabel.text = "\(index + 1) of \(engine.queueTracks.count)"
+        } else {
+            indexLabel.text = nil
+        }
+
+        progressSlider.value = 0
+        elapsedLabel.text = "0:00"
+        remainingLabel.text = "-0:00"
+        messageLabel.isHidden = true
+        loadArtwork(for: track)
+    }
+
+    private func loadArtwork(for track: Track?) {
+        artworkTask?.cancel()
+        let placeholder = ArtworkProvider.shared.placeholder(size: CGSize(width: 400, height: 400))
+        artworkView.image = placeholder
+
+        guard let track else { return }
+        artworkTask = Task { @MainActor [weak self] in
+            let image = await ArtworkProvider.shared.artwork(for: track)
+            guard !Task.isCancelled else { return }
+            self?.artworkView.image = image ?? placeholder
+        }
+    }
+
+    private func refreshModeButtons() {
+        switch engine.repeatMode {
+        case .off:
+            repeatButton.setIcon(.repeatAll)
+            repeatButton.isActive = false
+        case .all:
+            repeatButton.setIcon(.repeatAll)
+            repeatButton.isActive = true
+        case .one:
+            repeatButton.setIcon(.repeatOne)
+            repeatButton.isActive = true
+        }
+        shuffleButton.isActive = engine.shuffleEnabled
+    }
+
+    // MARK: - 音量
+
+    private func bindSystemVolume() {
+        systemVolumeView.showsRouteButton = false
+        systemVolumeView.alpha = 0.02
+        systemVolumeView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(systemVolumeView)
+
+        NSLayoutConstraint.activate([
+            systemVolumeView.topAnchor.constraint(equalTo: view.topAnchor),
+            systemVolumeView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            systemVolumeView.widthAnchor.constraint(equalToConstant: 1),
+            systemVolumeView.heightAnchor.constraint(equalToConstant: 1)
+        ])
+
+        systemVolumeSlider = findSlider(in: systemVolumeView)
+        systemVolumeSlider?.addTarget(self, action: #selector(handleSystemVolumeChanged), for: .valueChanged)
+        volumeSlider.value = systemVolumeSlider?.value ?? AVAudioSession.sharedInstance().outputVolume
+
+        volumeObservation = AVAudioSession.sharedInstance().observe(\.outputVolume, options: [.new]) {
+            [weak self] _, change in
+            guard let value = change.newValue else { return }
+            Task { @MainActor [weak self] in
+                self?.volumeSlider.value = value
+            }
+        }
+    }
+
+    private func findSlider(in view: UIView) -> UISlider? {
+        if let slider = view as? UISlider { return slider }
+        for subview in view.subviews {
+            if let slider = findSlider(in: subview) { return slider }
+        }
+        return nil
+    }
+
+    // MARK: - 动作
+
+    @objc private func handleArtworkTap() {
+        showsMoreControls.toggle()
+        morePanel.isHidden = !showsMoreControls
+        morePanelHeightConstraint?.constant = showsMoreControls
+            ? SkeuoTheme.Metrics.morePanelHeight
+            : 0
+        view.setNeedsLayout()
+        UIView.animate(withDuration: 0.25) { [weak self] in
+            self?.view.layoutIfNeeded()
         }
     }
 
@@ -183,6 +444,38 @@ final class NowPlayingViewController: UIViewController {
         }
     }
 
+    @objc private func handleRepeat() {
+        let next: PlaybackQueue.RepeatMode
+        switch engine.repeatMode {
+        case .off: next = .all
+        case .all: next = .one
+        case .one: next = .off
+        }
+        engine.setRepeatMode(next)
+        refreshModeButtons()
+    }
+
+    @objc private func handleShuffle() {
+        engine.setShuffle(!engine.shuffleEnabled)
+        refreshModeButtons()
+    }
+
+    /// Genius：按当前歌曲所属专辑生成一个随机播放列表；没有专辑信息时用整个队列。
+    @objc private func handleGenius() {
+        guard let current = engine.currentTrack else { return }
+        let albumTracks = engine.queueTracks.filter { $0.album == current.album }
+        let tracks = albumTracks.count > 1 ? albumTracks : engine.queueTracks
+        guard !tracks.isEmpty else { return }
+        let startIndex = tracks.firstIndex(of: current) ?? 0
+
+        Task { @MainActor in
+            await engine.setQueue(tracks, startAt: startIndex)
+            engine.setShuffle(true)
+            engine.play()
+            refreshModeButtons()
+        }
+    }
+
     @objc private func handleScrubBegan() {
         isScrubbing = true
     }
@@ -194,6 +487,22 @@ final class NowPlayingViewController: UIViewController {
     @objc private func handleScrubEnded() {
         isScrubbing = false
         engine.seek(to: TimeInterval(progressSlider.value))
+    }
+
+    @objc private func handleVolumeChanged() {
+        systemVolumeSlider?.value = volumeSlider.value
+        systemVolumeSlider?.sendActions(for: .valueChanged)
+    }
+
+    @objc private func handleSystemVolumeChanged() {
+        guard let value = systemVolumeSlider?.value else { return }
+        volumeSlider.value = value
+    }
+
+    private func presentTrackList() {
+        let controller = TrackListViewController(engine: engine)
+        controller.modalPresentationStyle = .fullScreen
+        present(controller, animated: true)
     }
 
     private static func format(_ time: TimeInterval) -> String {

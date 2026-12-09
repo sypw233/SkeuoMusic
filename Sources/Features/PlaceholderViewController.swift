@@ -1,7 +1,8 @@
 import UIKit
 
 /// 占位页：用于尚未实现的标签页，保持与正式页面一致的自绘导航栏。
-final class PlaceholderViewController: UIViewController {
+@MainActor
+final class PlaceholderViewController: SkeuoViewController {
 
     private let navBar: SkeuoNavigationBar
     private let messageLabel = UILabel()
@@ -18,7 +19,6 @@ final class PlaceholderViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = SkeuoTheme.Color.tableBackground
 
         navBar.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(navBar)
