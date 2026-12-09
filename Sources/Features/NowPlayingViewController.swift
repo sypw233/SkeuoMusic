@@ -224,23 +224,23 @@ final class NowPlayingViewController: SkeuoViewController {
             indexLabel.topAnchor.constraint(equalTo: morePanel.topAnchor, constant: 12),
             indexLabel.centerXAnchor.constraint(equalTo: morePanel.centerXAnchor),
 
-            elapsedLabel.leadingAnchor.constraint(equalTo: morePanel.leadingAnchor, constant: 38),
+            elapsedLabel.leadingAnchor.constraint(equalTo: morePanel.leadingAnchor, constant: 14),
             elapsedLabel.topAnchor.constraint(equalTo: indexLabel.bottomAnchor, constant: 10),
-            elapsedLabel.widthAnchor.constraint(equalToConstant: 34),
+            elapsedLabel.widthAnchor.constraint(equalToConstant: 56),
 
-            remainingLabel.trailingAnchor.constraint(equalTo: morePanel.trailingAnchor, constant: -40),
+            remainingLabel.trailingAnchor.constraint(equalTo: morePanel.trailingAnchor, constant: -14),
             remainingLabel.topAnchor.constraint(equalTo: elapsedLabel.topAnchor),
-            remainingLabel.widthAnchor.constraint(equalToConstant: 34),
+            remainingLabel.widthAnchor.constraint(equalToConstant: 56),
 
             progressSlider.leadingAnchor.constraint(equalTo: elapsedLabel.trailingAnchor, constant: 8),
             progressSlider.trailingAnchor.constraint(equalTo: remainingLabel.leadingAnchor, constant: -8),
             progressSlider.centerYAnchor.constraint(equalTo: elapsedLabel.centerYAnchor),
             progressSlider.heightAnchor.constraint(equalToConstant: 30),
 
-            iconRow.topAnchor.constraint(equalTo: elapsedLabel.bottomAnchor, constant: 8),
+            iconRow.topAnchor.constraint(equalTo: elapsedLabel.bottomAnchor, constant: 4),
             iconRow.leadingAnchor.constraint(equalTo: morePanel.leadingAnchor, constant: 62),
             iconRow.trailingAnchor.constraint(equalTo: morePanel.trailingAnchor, constant: -62),
-            iconRow.heightAnchor.constraint(equalToConstant: SkeuoTheme.Metrics.minTouchTarget),
+            iconRow.heightAnchor.constraint(equalToConstant: 32),
 
             artworkView.topAnchor.constraint(equalTo: morePanel.bottomAnchor),
             artworkView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
@@ -515,7 +515,9 @@ final class NowPlayingViewController: SkeuoViewController {
     private func presentTrackList() {
         let controller = TrackListViewController(engine: engine)
         controller.modalPresentationStyle = .fullScreen
-        present(controller, animated: true)
+        // 自己已经被呈现时，从当前最上层呈现，避免 presentingViewController 为空导致点不动。
+        let presenter = presentedViewController ?? self
+        presenter.present(controller, animated: true)
     }
 
     private static func format(_ time: TimeInterval) -> String {

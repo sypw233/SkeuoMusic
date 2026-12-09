@@ -93,7 +93,7 @@ enum SkeuoTheme {
         static let minTouchTarget: CGFloat = 44
         static let controlBandHeight: CGFloat = 64
         static let volumeAreaHeight: CGFloat = 48
-        static let morePanelHeight: CGFloat = 92
+        static let morePanelHeight: CGFloat = 96
         static let ratingBarHeight: CGFloat = 58
         static let artworkThumbnailSize: CGFloat = 34
         static let sectionHeaderHeight: CGFloat = 26

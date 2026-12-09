@@ -40,9 +40,27 @@ final class ScreenshotTests: XCTestCase {
         capture("03-more-controls", app: app)
 
         // 曲目列表
-        app.buttons["曲目列表"].tap()
+        let listButton = app.buttons["曲目列表"].firstMatch
+        XCTAssertTrue(listButton.waitForExistence(timeout: 10), "找不到曲目列表按钮")
+        listButton.tap()
         let trackList = app.descendants(matching: .any).matching(identifier: "track-list-table").firstMatch
-        XCTAssertTrue(trackList.waitForExistence(timeout: 10), "曲目列表页没有打开")
+        if !trackList.waitForExistence(timeout: 6) {
+            // 先留一张现场截图，再退回普通态重试一次，方便定位是哪一步没生效。
+            capture("04a-track-list-debug", app: app)
+            let artworkAgain = app.descendants(matching: .any).matching(identifier: "artwork").firstMatch
+            if artworkAgain.exists, artworkAgain.isHittable {
+                artworkAgain.tap()
+                settle()
+            }
+            let retry = app.buttons["曲目列表"].firstMatch
+            if retry.exists, retry.isHittable {
+                retry.tap()
+            }
+        }
+        XCTAssertTrue(
+            trackList.waitForExistence(timeout: 10),
+            "曲目列表页没有打开\n\(app.debugDescription)"
+        )
         settle()
         capture("04-track-list", app: app)
 
