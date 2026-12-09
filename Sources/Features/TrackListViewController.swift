@@ -288,6 +288,8 @@ private final class DarkTrackCell: UITableViewCell {
 
     func configure(number: Int, title: String, duration: String, isPlaying: Bool) {
         numberLabel.text = "\(number)."
+        // 正在播放的那一行用蓝色三角占位，序号让位，避免两者叠在一起。
+        numberLabel.isHidden = isPlaying
         titleLabel.text = title
         durationLabel.text = duration
         indicatorView.isHidden = !isPlaying
