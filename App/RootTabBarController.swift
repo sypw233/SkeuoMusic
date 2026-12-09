@@ -7,6 +7,10 @@ final class RootTabBarController: SkeuoViewController {
 
     private let environment = AppEnvironment.shared
     private let contentView = UIView()
+    private let miniPlayer = SkeuoMiniPlayerBar()
+    private var miniPlayerHeightConstraint: NSLayoutConstraint?
+    private var miniPlayerArtworkTask: Task<Void, Never>?
+    private var engineEventTask: Task<Void, Never>?
     private let tabBar = SkeuoTabBar(items: [
         SkeuoTabItem(title: "播放列表", icon: .playlist),
         SkeuoTabItem(title: "艺人", icon: .artist),
@@ -55,17 +59,25 @@ final class RootTabBarController: SkeuoViewController {
 
         contentView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(contentView)
+        view.addSubview(miniPlayer)
         view.addSubview(tabBar)
 
         let heightConstraint = tabBar.heightAnchor.constraint(equalToConstant: SkeuoTheme.Metrics.tabBarHeight)
         heightConstraint.isActive = true
         tabBarHeightConstraint = heightConstraint
 
+        let miniHeight = miniPlayer.heightAnchor.constraint(equalToConstant: 0)
+        miniHeight.isActive = true
+        miniPlayerHeightConstraint = miniHeight
+
         NSLayoutConstraint.activate([
             contentView.topAnchor.constraint(equalTo: view.topAnchor),
             contentView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             contentView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            contentView.bottomAnchor.constraint(equalTo: tabBar.topAnchor),
+            contentView.bottomAnchor.constraint(equalTo: miniPlayer.topAnchor),
+            miniPlayer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            miniPlayer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            miniPlayer.bottomAnchor.constraint(equalTo: tabBar.topAnchor),
             tabBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             tabBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             tabBar.bottomAnchor.constraint(equalTo: view.bottomAnchor)
@@ -74,6 +86,22 @@ final class RootTabBarController: SkeuoViewController {
         tabBar.onSelect = { [weak self] index in
             self?.show(index: index)
         }
+
+        miniPlayer.onOpen = { [weak self] in self?.presentNowPlaying() }
+        miniPlayer.onPlayPause = { [weak self] in
+            guard let self else { return }
+            if environment.engine.state == .playing {
+                environment.engine.pause()
+            } else {
+                environment.engine.play()
+            }
+        }
+        miniPlayer.onNext = { [weak self] in
+            guard let self else { return }
+            Task { @MainActor in await environment.engine.next() }
+        }
+
+        bindEngine()
         show(index: currentIndex)
 
         if environment.isDemoMode {
@@ -84,6 +112,40 @@ final class RootTabBarController: SkeuoViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         tabBarHeightConstraint?.constant = SkeuoTheme.Metrics.tabBarHeight + view.safeAreaInsets.bottom
+    }
+
+    /// 播放状态常驻主页底部：有正在播放的曲目就显示迷你播放条，没有就收起。
+    private func bindEngine() {
+        let engine = environment.engine
+        engineEventTask = Task { @MainActor [weak self] in
+            for await event in engine.events {
+                guard let self else { return }
+                switch event {
+                case .trackChanged, .stateChanged:
+                    self.refreshMiniPlayer()
+                case .progress, .failed:
+                    break
+                }
+            }
+        }
+        refreshMiniPlayer()
+    }
+
+    private func refreshMiniPlayer() {
+        let engine = environment.engine
+        let track = engine.currentTrack
+        miniPlayer.configure(track: track, isPlaying: engine.state == .playing)
+        miniPlayerHeightConstraint?.constant = track == nil ? 0 : SkeuoTheme.Metrics.miniPlayerHeight
+        miniPlayer.isHidden = (track == nil)
+        view.setNeedsLayout()
+
+        miniPlayerArtworkTask?.cancel()
+        guard let track else { return }
+        miniPlayerArtworkTask = Task { @MainActor [weak self] in
+            let image = await ArtworkProvider.shared.artwork(for: track)
+            guard !Task.isCancelled else { return }
+            self?.miniPlayer.setArtwork(image)
+        }
     }
 
     private func show(index: Int) {

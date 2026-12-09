@@ -25,7 +25,7 @@ final class SkeuoTableViewCell: UITableViewCell {
             colors: [SkeuoTheme.Color.selectionTop, SkeuoTheme.Color.selectionBottom]
         )
 
-        indicatorView.image = SkeuoIcon.image(.speaker, size: 13)
+        indicatorView.image = SkeuoIcon.image(.speaker, size: 16)
         indicatorView.tintColor = SkeuoTheme.Color.playingBlue
         indicatorView.contentMode = .scaleAspectFit
         indicatorView.translatesAutoresizingMaskIntoConstraints = false
@@ -64,8 +64,8 @@ final class SkeuoTableViewCell: UITableViewCell {
                 constant: SkeuoTheme.Metrics.rowIconInset
             ),
             indicatorView.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
-            indicatorView.widthAnchor.constraint(equalToConstant: 13),
-            indicatorView.heightAnchor.constraint(equalToConstant: 11),
+            indicatorView.widthAnchor.constraint(equalToConstant: 16),
+            indicatorView.heightAnchor.constraint(equalToConstant: 13),
 
             titleLabel.leadingAnchor.constraint(
                 equalTo: contentView.leadingAnchor,

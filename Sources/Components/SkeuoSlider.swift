@@ -104,6 +104,7 @@ final class SkeuoSlider: UIControl {
     // MARK: - 触摸跟踪（点一下直接跳到该位置，拖动连续更新）
 
     override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+        sendActions(for: .touchDown)
         updateValue(for: touch.location(in: self))
         return true
     }

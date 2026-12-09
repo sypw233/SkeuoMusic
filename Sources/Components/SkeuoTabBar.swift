@@ -117,10 +117,10 @@ private final class SkeuoTabButton: UIControl {
             selectedBackground.trailingAnchor.constraint(equalTo: trailingAnchor),
             selectedBackground.bottomAnchor.constraint(equalTo: bottomAnchor),
             iconView.centerXAnchor.constraint(equalTo: centerXAnchor),
-            iconView.topAnchor.constraint(equalTo: topAnchor, constant: 6),
+            iconView.topAnchor.constraint(equalTo: topAnchor, constant: 9),
             iconView.widthAnchor.constraint(equalToConstant: SkeuoTheme.Metrics.tabIconSize),
             iconView.heightAnchor.constraint(equalToConstant: SkeuoTheme.Metrics.tabIconSize),
-            titleLabel.topAnchor.constraint(equalTo: iconView.bottomAnchor, constant: 1),
+            titleLabel.topAnchor.constraint(equalTo: iconView.bottomAnchor, constant: 4),
             titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor),
             titleLabel.trailingAnchor.constraint(equalTo: trailingAnchor)
         ])
@@ -156,10 +156,8 @@ private final class SkeuoTabButton: UIControl {
 
     override func endTracking(_ touch: UITouch?, with event: UIEvent?) {
         isHighlighted = false
-        guard let touch else { return }
-        if bounds.contains(touch.location(in: self)) {
-            sendActions(for: .touchUpInside)
-        }
+        // 同 SkeuoButton：动作由 UIControl 自己派发，这里只负责高亮，避免一次点击触发两次。
+        super.endTracking(touch, with: event)
     }
 
     override func cancelTracking(with event: UIEvent?) {

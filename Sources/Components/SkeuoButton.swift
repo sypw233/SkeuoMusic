@@ -133,10 +133,9 @@ final class SkeuoButton: UIControl {
 
     override func endTracking(_ touch: UITouch?, with event: UIEvent?) {
         isHighlighted = false
-        guard let touch else { return }
-        if point(inside: touch.location(in: self), with: event) {
-            sendActions(for: .touchUpInside)
-        }
+        // .touchUpInside 由 UIControl 自己派发，这里不能再发一次，
+        // 否则一次点击会触发两次动作（表现为“弹出两个页面”“暂停键点了没反应”）。
+        super.endTracking(touch, with: event)
     }
 
     override func cancelTracking(with event: UIEvent?) {
@@ -157,7 +156,7 @@ final class SkeuoButton: UIControl {
         background.clipsToBounds = true
         addSubview(background)
 
-        highlightLine.backgroundColor = UIColor.white.withAlphaComponent(0.3)
+        highlightLine.backgroundColor = UIColor.white.withAlphaComponent(0.16)
         highlightLine.translatesAutoresizingMaskIntoConstraints = false
         addSubview(highlightLine)
 
@@ -176,8 +175,14 @@ final class SkeuoButton: UIControl {
             background.trailingAnchor.constraint(equalTo: trailingAnchor),
             background.bottomAnchor.constraint(equalTo: bottomAnchor),
             highlightLine.topAnchor.constraint(equalTo: topAnchor, constant: 1),
-            highlightLine.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 1),
-            highlightLine.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -1),
+            highlightLine.leadingAnchor.constraint(
+                equalTo: leadingAnchor,
+                constant: SkeuoTheme.Metrics.buttonCornerRadius
+            ),
+            highlightLine.trailingAnchor.constraint(
+                equalTo: trailingAnchor,
+                constant: -SkeuoTheme.Metrics.buttonCornerRadius
+            ),
             highlightLine.heightAnchor.constraint(equalToConstant: 1),
             titleLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
             titleLabel.centerYAnchor.constraint(equalTo: centerYAnchor),

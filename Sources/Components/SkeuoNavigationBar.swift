@@ -197,7 +197,8 @@ final class SkeuoNavigationBar: UIView {
             background.trailingAnchor.constraint(equalTo: trailingAnchor),
             background.bottomAnchor.constraint(equalTo: bottomAnchor),
 
-            topHighlight.topAnchor.constraint(equalTo: barArea.topAnchor),
+            // 高光线贴着屏幕最顶端，而不是压在按钮上沿（之前看起来像按钮头顶多了一条横线）。
+            topHighlight.topAnchor.constraint(equalTo: topAnchor),
             topHighlight.leadingAnchor.constraint(equalTo: leadingAnchor),
             topHighlight.trailingAnchor.constraint(equalTo: trailingAnchor),
             topHighlight.heightAnchor.constraint(equalToConstant: 1),
