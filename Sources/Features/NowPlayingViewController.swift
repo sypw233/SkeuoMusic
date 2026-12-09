@@ -146,6 +146,10 @@ final class NowPlayingViewController: SkeuoViewController {
         artworkView.contentMode = .scaleAspectFill
         artworkView.clipsToBounds = true
         artworkView.isUserInteractionEnabled = true
+        artworkView.isAccessibilityElement = true
+        artworkView.accessibilityIdentifier = "artwork"
+        artworkView.accessibilityLabel = "专辑封面"
+        artworkView.accessibilityTraits = .button
         artworkView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(artworkView)
 
