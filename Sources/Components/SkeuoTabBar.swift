@@ -136,6 +136,30 @@ private final class SkeuoTabButton: UIControl {
         fatalError("init(coder:) has not been implemented")
     }
 
+    // MARK: - 触摸跟踪（UIControl 默认不派发 .touchUpInside）
+
+    override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+        isHighlighted = true
+        return true
+    }
+
+    override func continueTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+        isHighlighted = bounds.contains(touch.location(in: self))
+        return true
+    }
+
+    override func endTracking(_ touch: UITouch?, with event: UIEvent?) {
+        isHighlighted = false
+        guard let touch else { return }
+        if bounds.contains(touch.location(in: self)) {
+            sendActions(for: .touchUpInside)
+        }
+    }
+
+    override func cancelTracking(with event: UIEvent?) {
+        isHighlighted = false
+    }
+
     private func updateAppearance() {
         selectedBackground.isHidden = !isSelected
         let color = isSelected ? SkeuoTheme.Color.tabIcon : SkeuoTheme.Color.tabIconDim

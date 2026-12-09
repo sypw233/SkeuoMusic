@@ -70,8 +70,8 @@ class SkeuoListPageViewController: SkeuoViewController {
             searchStrip.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             searchStrip.heightAnchor.constraint(equalToConstant: showsSearch ? SkeuoTheme.Metrics.searchStripHeight : 0),
 
-            searchField.leadingAnchor.constraint(equalTo: searchStrip.leadingAnchor, constant: 12),
-            searchField.trailingAnchor.constraint(equalTo: searchStrip.trailingAnchor, constant: -12),
+            searchField.leadingAnchor.constraint(equalTo: searchStrip.leadingAnchor, constant: SkeuoTheme.Metrics.searchFieldInset),
+            searchField.trailingAnchor.constraint(equalTo: searchStrip.trailingAnchor, constant: -SkeuoTheme.Metrics.searchFieldInset),
             searchField.centerYAnchor.constraint(equalTo: searchStrip.centerYAnchor),
             searchField.heightAnchor.constraint(equalToConstant: SkeuoTheme.Metrics.searchFieldHeight),
 
@@ -113,6 +113,7 @@ class SkeuoTablePageViewController: SkeuoListPageViewController {
         tableView.rowHeight = SkeuoTheme.Metrics.rowHeight
         tableView.backgroundColor = SkeuoTheme.Color.tableBackground
         tableView.separatorColor = SkeuoTheme.Color.tableSeparator
+        tableView.separatorInset = .zero
         tableView.keyboardDismissMode = .onDrag
         contentView.addSubview(tableView)
 

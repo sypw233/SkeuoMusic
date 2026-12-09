@@ -8,7 +8,11 @@ final class TrackListViewController: SkeuoViewController {
 
     private let engine: PlayerEngine
 
-    private let navBar = SkeuoNavigationBar(title: "", showsBack: true)
+    private let navBar = SkeuoNavigationBar(
+        title: "",
+        showsBack: true,
+        barHeight: SkeuoTheme.Metrics.playerNavBarHeight
+    )
     private let ratingBar = UIView()
     private var starButtons: [SkeuoButton] = []
     private let tableView = UITableView(frame: .zero, style: .plain)
@@ -61,7 +65,7 @@ final class TrackListViewController: SkeuoViewController {
         ratingBar.addSubview(starStack)
 
         for index in 0..<5 {
-            let button = SkeuoButton(icon: .star, style: .plain, iconSize: 24)
+            let button = SkeuoButton(icon: .star, style: .plain, iconSize: 30)
             button.tag = index
             button.addTarget(self, action: #selector(handleStarTap(_:)), for: .touchUpInside)
             starStack.addArrangedSubview(button)
@@ -72,7 +76,7 @@ final class TrackListViewController: SkeuoViewController {
         tableView.dataSource = self
         tableView.delegate = self
         tableView.register(DarkTrackCell.self, forCellReuseIdentifier: DarkTrackCell.reuseID)
-        tableView.rowHeight = SkeuoTheme.Metrics.rowHeight
+        tableView.rowHeight = SkeuoTheme.Metrics.darkRowHeight
         tableView.backgroundColor = SkeuoTheme.Color.nowPlayingBase
         tableView.separatorStyle = .none
         view.addSubview(tableView)
@@ -83,7 +87,7 @@ final class TrackListViewController: SkeuoViewController {
             navBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             navBar.bottomAnchor.constraint(
                 equalTo: view.safeAreaLayoutGuide.topAnchor,
-                constant: SkeuoTheme.Metrics.navBarHeight
+                constant: SkeuoTheme.Metrics.playerNavBarHeight
             ),
 
             ratingBar.topAnchor.constraint(equalTo: navBar.bottomAnchor),
@@ -229,10 +233,10 @@ private final class DarkTrackCell: UITableViewCell {
             label.translatesAutoresizingMaskIntoConstraints = false
             contentView.addSubview(label)
         }
-        numberLabel.textAlignment = .left
+        numberLabel.textAlignment = .right
         durationLabel.textAlignment = .right
 
-        indicatorView.image = SkeuoIcon.image(.playing, size: 16)
+        indicatorView.image = SkeuoIcon.image(.playing, size: 18)
         indicatorView.tintColor = SkeuoTheme.Color.playingBlue
         indicatorView.contentMode = .scaleAspectFit
         indicatorView.translatesAutoresizingMaskIntoConstraints = false
@@ -245,6 +249,7 @@ private final class DarkTrackCell: UITableViewCell {
             rowBackground.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
 
             numberLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
+            numberLabel.trailingAnchor.constraint(equalTo: numberDivider.leadingAnchor, constant: -8),
             numberLabel.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
 
             numberDivider.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 68),
@@ -252,10 +257,10 @@ private final class DarkTrackCell: UITableViewCell {
             numberDivider.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
             numberDivider.widthAnchor.constraint(equalToConstant: 1),
 
-            indicatorView.trailingAnchor.constraint(equalTo: numberDivider.leadingAnchor, constant: -8),
+            indicatorView.trailingAnchor.constraint(equalTo: numberDivider.leadingAnchor, constant: -6),
             indicatorView.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
-            indicatorView.widthAnchor.constraint(equalToConstant: 16),
-            indicatorView.heightAnchor.constraint(equalToConstant: 16),
+            indicatorView.widthAnchor.constraint(equalToConstant: 18),
+            indicatorView.heightAnchor.constraint(equalToConstant: 18),
 
             titleLabel.leadingAnchor.constraint(equalTo: numberDivider.trailingAnchor, constant: 20),
             titleLabel.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),

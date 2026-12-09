@@ -25,13 +25,13 @@ final class SkeuoTableViewCell: UITableViewCell {
             colors: [SkeuoTheme.Color.selectionTop, SkeuoTheme.Color.selectionBottom]
         )
 
-        indicatorView.image = SkeuoIcon.image(.speaker, size: 16)
+        indicatorView.image = SkeuoIcon.image(.speaker, size: 13)
         indicatorView.tintColor = SkeuoTheme.Color.playingBlue
         indicatorView.contentMode = .scaleAspectFit
         indicatorView.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(indicatorView)
 
-        chevronView.image = SkeuoIcon.image(.chevron, size: 14)
+        chevronView.image = SkeuoIcon.image(.chevron, size: 12)
         chevronView.tintColor = SkeuoTheme.Color.textSecondary
         chevronView.contentMode = .scaleAspectFit
         chevronView.isHidden = true
@@ -49,7 +49,7 @@ final class SkeuoTableViewCell: UITableViewCell {
 
         let trailingDefault = detailLabel.trailingAnchor.constraint(
             equalTo: contentView.trailingAnchor,
-            constant: -26
+            constant: -SkeuoTheme.Metrics.rowDurationInset
         )
         let trailingWithChevron = detailLabel.trailingAnchor.constraint(
             equalTo: chevronView.leadingAnchor,
@@ -59,12 +59,18 @@ final class SkeuoTableViewCell: UITableViewCell {
         detailTrailingWithChevron = trailingWithChevron
 
         NSLayoutConstraint.activate([
-            indicatorView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 7),
+            indicatorView.leadingAnchor.constraint(
+                equalTo: contentView.leadingAnchor,
+                constant: SkeuoTheme.Metrics.rowIconInset
+            ),
             indicatorView.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
-            indicatorView.widthAnchor.constraint(equalToConstant: 16),
-            indicatorView.heightAnchor.constraint(equalToConstant: 16),
+            indicatorView.widthAnchor.constraint(equalToConstant: 13),
+            indicatorView.heightAnchor.constraint(equalToConstant: 11),
 
-            titleLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 26),
+            titleLabel.leadingAnchor.constraint(
+                equalTo: contentView.leadingAnchor,
+                constant: SkeuoTheme.Metrics.rowTitleInset
+            ),
             titleLabel.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
             titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: detailLabel.leadingAnchor, constant: -8),
 
@@ -72,8 +78,8 @@ final class SkeuoTableViewCell: UITableViewCell {
 
             chevronView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -12),
             chevronView.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
-            chevronView.widthAnchor.constraint(equalToConstant: 14),
-            chevronView.heightAnchor.constraint(equalToConstant: 18),
+            chevronView.widthAnchor.constraint(equalToConstant: 12),
+            chevronView.heightAnchor.constraint(equalToConstant: 16),
 
             trailingDefault
         ])

@@ -110,6 +110,32 @@ final class SkeuoButton: UIControl {
         return expanded.contains(point)
     }
 
+    // MARK: - 触摸跟踪
+    // UIControl 本身不会派发 .touchUpInside（只有 UIButton 会），这里自己实现，
+    // 否则所有按钮点了都没反应。
+
+    override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+        isHighlighted = true
+        return true
+    }
+
+    override func continueTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+        isHighlighted = point(inside: touch.location(in: self), with: event)
+        return true
+    }
+
+    override func endTracking(_ touch: UITouch?, with event: UIEvent?) {
+        isHighlighted = false
+        guard let touch else { return }
+        if point(inside: touch.location(in: self), with: event) {
+            sendActions(for: .touchUpInside)
+        }
+    }
+
+    override func cancelTracking(with event: UIEvent?) {
+        isHighlighted = false
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         let radius = SkeuoTheme.Metrics.buttonCornerRadius

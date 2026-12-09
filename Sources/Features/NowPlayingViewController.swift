@@ -11,17 +11,21 @@ final class NowPlayingViewController: SkeuoViewController {
 
     private let engine: PlayerEngine
 
-    private let navBar = SkeuoNavigationBar(title: "", showsBack: true)
+    private let navBar = SkeuoNavigationBar(
+        title: "",
+        showsBack: true,
+        barHeight: SkeuoTheme.Metrics.playerNavBarHeight
+    )
     private let morePanel = SkeuoGradientView(
         colors: [SkeuoTheme.Color.morePanelTop, SkeuoTheme.Color.morePanelBottom]
     )
     private let indexLabel = UILabel()
     private let elapsedLabel = UILabel()
     private let remainingLabel = UILabel()
-    private let progressSlider = SkeuoSlider()
-    private let repeatButton = SkeuoButton(icon: .repeatAll, style: .plain, iconSize: 28)
-    private let geniusButton = SkeuoButton(icon: .genius, style: .plain, iconSize: 32)
-    private let shuffleButton = SkeuoButton(icon: .shuffle, style: .plain, iconSize: 28)
+    private let progressSlider = SkeuoSlider(trackHeight: 8, thumbSize: 18)
+    private let repeatButton = SkeuoButton(icon: .repeatAll, style: .plain, iconSize: 22)
+    private let geniusButton = SkeuoButton(icon: .genius, style: .plain, iconSize: 30)
+    private let shuffleButton = SkeuoButton(icon: .shuffle, style: .plain, iconSize: 24)
 
     private let artworkView = UIImageView()
     private let messageLabel = UILabel()
@@ -29,13 +33,13 @@ final class NowPlayingViewController: SkeuoViewController {
         colors: [SkeuoTheme.Color.controlBandTop, SkeuoTheme.Color.controlBandBottom]
     )
     private let bandHighlight = UIView()
-    private let previousButton = SkeuoButton(icon: .previous, style: .plain, iconSize: 36)
-    private let playPauseButton = SkeuoButton(icon: .play, style: .plain, iconSize: 36)
-    private let nextButton = SkeuoButton(icon: .next, style: .plain, iconSize: 36)
-    private let airplayButton = SkeuoButton(icon: .airplay, style: .plain, iconSize: 36)
+    private let previousButton = SkeuoButton(icon: .previous, style: .plain, iconSize: 38)
+    private let playPauseButton = SkeuoButton(icon: .play, style: .plain, iconSize: 38)
+    private let nextButton = SkeuoButton(icon: .next, style: .plain, iconSize: 38)
+    private let airplayButton = SkeuoButton(icon: .airplay, style: .plain, iconSize: 38)
     private let routePicker = AVRoutePickerView()
     private let volumeArea = UIView()
-    private let volumeSlider = SkeuoSlider(trackHeight: 9, thumbSize: 26)
+    private let volumeSlider = SkeuoSlider(trackHeight: 12, thumbSize: 26)
     private let systemVolumeView = MPVolumeView(frame: .zero)
 
     private var morePanelHeightConstraint: NSLayoutConstraint?
@@ -94,10 +98,10 @@ final class NowPlayingViewController: SkeuoViewController {
         super.viewDidLayoutSubviews()
 
         let panelHeight = showsMoreControls ? SkeuoTheme.Metrics.morePanelHeight : 0
-        let reserve: CGFloat = 10 + 30 + view.safeAreaInsets.bottom + 8
+        let reserve: CGFloat = 10 + 34 + view.safeAreaInsets.bottom + 8
         let available = view.bounds.height
             - view.safeAreaInsets.top
-            - SkeuoTheme.Metrics.navBarHeight
+            - SkeuoTheme.Metrics.playerNavBarHeight
             - panelHeight
             - SkeuoTheme.Metrics.controlBandHeight
             - reserve
@@ -210,32 +214,32 @@ final class NowPlayingViewController: SkeuoViewController {
             navBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             navBar.bottomAnchor.constraint(
                 equalTo: view.safeAreaLayoutGuide.topAnchor,
-                constant: SkeuoTheme.Metrics.navBarHeight
+                constant: SkeuoTheme.Metrics.playerNavBarHeight
             ),
 
             morePanel.topAnchor.constraint(equalTo: navBar.bottomAnchor),
             morePanel.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             morePanel.trailingAnchor.constraint(equalTo: view.trailingAnchor),
 
-            indexLabel.topAnchor.constraint(equalTo: morePanel.topAnchor, constant: 6),
+            indexLabel.topAnchor.constraint(equalTo: morePanel.topAnchor, constant: 12),
             indexLabel.centerXAnchor.constraint(equalTo: morePanel.centerXAnchor),
 
-            elapsedLabel.leadingAnchor.constraint(equalTo: morePanel.leadingAnchor, constant: 14),
-            elapsedLabel.topAnchor.constraint(equalTo: indexLabel.bottomAnchor, constant: 4),
-            elapsedLabel.widthAnchor.constraint(equalToConstant: 56),
+            elapsedLabel.leadingAnchor.constraint(equalTo: morePanel.leadingAnchor, constant: 38),
+            elapsedLabel.topAnchor.constraint(equalTo: indexLabel.bottomAnchor, constant: 10),
+            elapsedLabel.widthAnchor.constraint(equalToConstant: 34),
 
-            remainingLabel.trailingAnchor.constraint(equalTo: morePanel.trailingAnchor, constant: -14),
+            remainingLabel.trailingAnchor.constraint(equalTo: morePanel.trailingAnchor, constant: -40),
             remainingLabel.topAnchor.constraint(equalTo: elapsedLabel.topAnchor),
-            remainingLabel.widthAnchor.constraint(equalToConstant: 56),
+            remainingLabel.widthAnchor.constraint(equalToConstant: 34),
 
             progressSlider.leadingAnchor.constraint(equalTo: elapsedLabel.trailingAnchor, constant: 8),
             progressSlider.trailingAnchor.constraint(equalTo: remainingLabel.leadingAnchor, constant: -8),
             progressSlider.centerYAnchor.constraint(equalTo: elapsedLabel.centerYAnchor),
             progressSlider.heightAnchor.constraint(equalToConstant: 30),
 
-            iconRow.topAnchor.constraint(equalTo: elapsedLabel.bottomAnchor, constant: 4),
-            iconRow.leadingAnchor.constraint(equalTo: morePanel.leadingAnchor, constant: 40),
-            iconRow.trailingAnchor.constraint(equalTo: morePanel.trailingAnchor, constant: -40),
+            iconRow.topAnchor.constraint(equalTo: elapsedLabel.bottomAnchor, constant: 8),
+            iconRow.leadingAnchor.constraint(equalTo: morePanel.leadingAnchor, constant: 62),
+            iconRow.trailingAnchor.constraint(equalTo: morePanel.trailingAnchor, constant: -62),
             iconRow.heightAnchor.constraint(equalToConstant: SkeuoTheme.Metrics.minTouchTarget),
 
             artworkView.topAnchor.constraint(equalTo: morePanel.bottomAnchor),
@@ -276,9 +280,9 @@ final class NowPlayingViewController: SkeuoViewController {
             volumeArea.bottomAnchor.constraint(equalTo: view.bottomAnchor),
 
             volumeSlider.topAnchor.constraint(equalTo: volumeArea.topAnchor, constant: 10),
-            volumeSlider.leadingAnchor.constraint(equalTo: volumeArea.leadingAnchor, constant: 20),
-            volumeSlider.trailingAnchor.constraint(equalTo: volumeArea.trailingAnchor, constant: -20),
-            volumeSlider.heightAnchor.constraint(equalToConstant: 30)
+            volumeSlider.leadingAnchor.constraint(equalTo: volumeArea.leadingAnchor, constant: 56),
+            volumeSlider.trailingAnchor.constraint(equalTo: volumeArea.trailingAnchor, constant: -56),
+            volumeSlider.heightAnchor.constraint(equalToConstant: 34)
         ])
     }
 
@@ -400,6 +404,11 @@ final class NowPlayingViewController: SkeuoViewController {
         systemVolumeSlider = findSlider(in: systemVolumeView)
         systemVolumeSlider?.addTarget(self, action: #selector(handleSystemVolumeChanged), for: .valueChanged)
         volumeSlider.value = systemVolumeSlider?.value ?? AVAudioSession.sharedInstance().outputVolume
+        // 演示模式播放的是静音音频，模拟器系统音量又常为 0，滑块会整条灰掉；
+        // 这里给一个可见的默认位置，方便走查截图核对蓝色已填充段。
+        if AppEnvironment.shared.isDemoMode, volumeSlider.value <= 0 {
+            volumeSlider.value = 0.55
+        }
 
         volumeObservation = AVAudioSession.sharedInstance().observe(\.outputVolume, options: [.new]) {
             [weak self] _, change in

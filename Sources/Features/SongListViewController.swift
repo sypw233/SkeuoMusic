@@ -52,6 +52,7 @@ final class SongListViewController: SkeuoViewController {
         tableView.rowHeight = SkeuoTheme.Metrics.rowHeight
         tableView.backgroundColor = SkeuoTheme.Color.tableBackground
         tableView.separatorColor = SkeuoTheme.Color.tableSeparator
+        tableView.separatorInset = .zero
         view.addSubview(tableView)
 
         statusLabel.translatesAutoresizingMaskIntoConstraints = false

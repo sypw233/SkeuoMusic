@@ -20,13 +20,20 @@ final class SkeuoNavigationBar: UIView {
     private let stackTitleLabel = UILabel()
     private let albumLabel = UILabel()
     private let titleStack = UIStackView()
+    private let barHeight: CGFloat
 
     private let backButton = SkeuoButton(icon: .back)
     private let actionButton = SkeuoButton(title: "")
     private let secondaryButton = SkeuoButton(icon: .playing)
     private let artworkView = UIImageView()
 
-    init(title: String, showsBack: Bool = false, actionTitle: String? = nil) {
+    init(
+        title: String,
+        showsBack: Bool = false,
+        actionTitle: String? = nil,
+        barHeight: CGFloat = SkeuoTheme.Metrics.navBarHeight
+    ) {
+        self.barHeight = barHeight
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         setup()
@@ -203,7 +210,7 @@ final class SkeuoNavigationBar: UIView {
             barArea.leadingAnchor.constraint(equalTo: leadingAnchor),
             barArea.trailingAnchor.constraint(equalTo: trailingAnchor),
             barArea.bottomAnchor.constraint(equalTo: bottomAnchor),
-            barArea.heightAnchor.constraint(equalToConstant: SkeuoTheme.Metrics.navBarHeight),
+            barArea.heightAnchor.constraint(equalToConstant: barHeight),
 
             titleLabel.centerXAnchor.constraint(equalTo: barArea.centerXAnchor),
             titleLabel.centerYAnchor.constraint(equalTo: barArea.centerYAnchor),

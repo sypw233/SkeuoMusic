@@ -40,9 +40,6 @@ final class LibraryViewController: SkeuoTablePageViewController {
             guard let self else { return }
             self.importer.present(from: self)
         }
-        navBar.onSecondaryAction = { [weak self] in
-            self?.onOpenNowPlaying?()
-        }
         onSearch = { [weak self] text in
             self?.applyQuery(text)
         }
@@ -116,7 +113,7 @@ final class LibraryViewController: SkeuoTablePageViewController {
     }
 
     private func refreshPlayingState() {
-        navBar.setSecondaryActionIcon(engine.currentTrack == nil ? nil : .playing)
+        // 设计稿的歌曲页导航栏右侧只有“导入”，不显示正在播放入口。
         tableView.reloadData()
     }
 

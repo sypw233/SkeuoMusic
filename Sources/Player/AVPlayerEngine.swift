@@ -114,6 +114,13 @@ final class AVPlayerEngine: PlayerEngine {
             observeEnd(of: item)
             setState(.paused)
             refreshNowPlaying()
+            // 立刻推一次进度：播放器的时长可能还没就绪，这时用曲目自带的时长兜底，
+            // 否则界面的剩余时间会一直停在 -0:00。
+            let itemDuration = item.duration.seconds
+            let total = (itemDuration.isFinite && itemDuration > 0) ? itemDuration : track.duration
+            if total > 0 {
+                continuation.yield(.progress(elapsed: 0, duration: total))
+            }
         } catch {
             continuation.yield(.failed(error.localizedDescription))
             setState(.idle)
@@ -167,9 +174,12 @@ final class AVPlayerEngine: PlayerEngine {
             Task { @MainActor [weak self] in
                 guard let self, let item = self.player.currentItem else { return }
                 let elapsed = time.seconds
-                let duration = item.duration.seconds
-                guard elapsed.isFinite, duration.isFinite, duration > 0 else { return }
-                self.continuation.yield(.progress(elapsed: elapsed, duration: duration))
+                let itemDuration = item.duration.seconds
+                let total = (itemDuration.isFinite && itemDuration > 0)
+                    ? itemDuration
+                    : (self.queue.current?.duration ?? 0)
+                guard elapsed.isFinite, total > 0 else { return }
+                self.continuation.yield(.progress(elapsed: max(0, elapsed), duration: total))
             }
         }
     }

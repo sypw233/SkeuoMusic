@@ -80,10 +80,16 @@ final class ArtworkProvider {
         }
     }
 
-    /// 演示曲目没有真实封面：按专辑名生成一张稳定的渐变封面，列表与专辑网格里才有可看的图。
+    /// 演示曲目的封面：优先用随包内置的演示封面图（Resources/DemoArtwork），
+    /// 找不到时再按专辑名合成一张稳定的渐变封面。
     private func synthesizedArtwork(for track: Track) -> UIImage {
         let key = track.id.rawValue as NSString
         if let cached = cache.object(forKey: key) { return cached }
+
+        if let bundled = Self.bundledDemoArtwork(for: track) {
+            cache.setObject(bundled, forKey: key)
+            return bundled
+        }
 
         let size = CGSize(width: 600, height: 600)
         let seed = Self.stableSeed(track.album ?? track.title)
@@ -200,5 +206,20 @@ final class ArtworkProvider {
         return UIGraphicsImageRenderer(size: size).image { _ in
             image.draw(in: CGRect(origin: .zero, size: size))
         }
+    }
+}
+
+extension ArtworkProvider {
+
+    /// 演示封面图按专辑 id 命名：`demo-<专辑id>.png`，由工程脚本预先缩到 600×600。
+    private static func bundledDemoArtwork(for track: Track) -> UIImage? {
+        guard track.location.hasPrefix("demo://") else { return nil }
+        let albumID = track.location
+            .replacingOccurrences(of: "demo://", with: "")
+            .split(separator: "/")
+            .first
+            .map(String.init)
+        guard let albumID else { return nil }
+        return UIImage(named: "demo-\(albumID)")
     }
 }

@@ -1,13 +1,14 @@
 import UIKit
 
-/// 全局视觉 token。取值来自定稿设计稿与 iOS 5 官方规范，页面里不写散值。
-/// 尺寸按现代全面屏放大：导航栏 44 点、标签栏 54 点、列表行 56 点。
+/// 全局视觉 token。取值来自定稿设计稿（按 402 点屏宽实测换算）与 iOS 5 官方规范，页面里不写散值。
+/// 列表类页面的密度按 v4 列表页设计稿：导航栏 39 点、列表行 28.5 点、标签栏 34 点。
+/// 播放类页面按 v4 更多控制设计稿：导航栏 54 点、控制带 64 点。
 enum SkeuoTheme {
 
     enum Color {
-        // 导航栏：黑色亮面渐变
-        static let navBarTop = UIColor(hex: 0x3C3C3C)
-        static let navBarBottom = UIColor(hex: 0x0B0B0B)
+        // 导航栏：深灰到黑的亮面渐变（设计稿实测上 #2E2D2F → 下 #1B1A1C）
+        static let navBarTop = UIColor(hex: 0x2E2D2F)
+        static let navBarBottom = UIColor(hex: 0x1B1A1C)
         static let navBarHighlight = UIColor.white.withAlphaComponent(0.28)
         static let navBarShadow = UIColor.black.withAlphaComponent(0.7)
 
@@ -31,9 +32,9 @@ enum SkeuoTheme {
         static let searchFieldBackground = UIColor(hex: 0xF4F4F4)
         static let searchFieldBorder = UIColor(hex: 0xA6A6A6)
 
-        // 表格
-        static let tableBackground = UIColor.white
-        static let tableSeparator = UIColor(hex: 0xC8C8C8)
+        // 表格（设计稿实测行底色 #F2F1F1、分隔线 #DCDCDC）
+        static let tableBackground = UIColor(hex: 0xF2F1F1)
+        static let tableSeparator = UIColor(hex: 0xDCDCDC)
         static let selectionTop = UIColor(hex: 0x2B8CFF)
         static let selectionBottom = UIColor(hex: 0x0A56C2)
 
@@ -68,47 +69,59 @@ enum SkeuoTheme {
         static let textSecondary = UIColor(hex: 0x6B6B6B)
         static let textOnDark = UIColor.white
         static let textOnDarkSecondary = UIColor(white: 1, alpha: 0.62)
-        static let playingBlue = UIColor(hex: 0x1E6FD9)
+        // 设计稿实测正在播放行的蓝色标题 #00389E
+        static let playingBlue = UIColor(hex: 0x00389E)
         static let activeBlue = UIColor(hex: 0x4AA3FF)
         static let actionBlue = UIColor(hex: 0x1B6FD6)
     }
 
     enum Metrics {
-        static let navBarHeight: CGFloat = 44
-        static let tabBarHeight: CGFloat = 54
-        static let rowHeight: CGFloat = 56
-        static let searchStripHeight: CGFloat = 52
-        static let searchFieldHeight: CGFloat = 36
-        static let buttonCornerRadius: CGFloat = 10
-        static let buttonHeight: CGFloat = 32
-        static let navIconSize: CGFloat = 20
-        static let tabIconSize: CGFloat = 30
+        /// 列表类页面导航栏高度（v4 列表设计稿实测 39 点）。
+        static let navBarHeight: CGFloat = 39
+        /// 播放页与曲目列表页导航栏高度（v4 更多控制设计稿实测 54 点）。
+        static let playerNavBarHeight: CGFloat = 54
+        static let tabBarHeight: CGFloat = 34
+        static let rowHeight: CGFloat = 28.5
+        /// 深色曲目列表行高（v3 曲目列表设计稿实测约 53 点）。
+        static let darkRowHeight: CGFloat = 53
+        static let searchStripHeight: CGFloat = 45
+        static let searchFieldHeight: CGFloat = 28
+        static let buttonCornerRadius: CGFloat = 8
+        static let buttonHeight: CGFloat = 24
+        static let navIconSize: CGFloat = 18
+        static let tabIconSize: CGFloat = 16
         static let minTouchTarget: CGFloat = 44
-        static let controlBandHeight: CGFloat = 60
+        static let controlBandHeight: CGFloat = 64
         static let volumeAreaHeight: CGFloat = 48
-        static let morePanelHeight: CGFloat = 104
-        static let ratingBarHeight: CGFloat = 60
+        static let morePanelHeight: CGFloat = 92
+        static let ratingBarHeight: CGFloat = 58
         static let artworkThumbnailSize: CGFloat = 34
-        static let sectionHeaderHeight: CGFloat = 30
+        static let sectionHeaderHeight: CGFloat = 26
         static let gridSpacing: CGFloat = 16
-        static let gridLabelHeight: CGFloat = 44
+        static let gridLabelHeight: CGFloat = 40
+        /// 列表行内边距（设计稿实测：标题左 27 点、时长右 16.5 点、喇叭图标左 6 点）。
+        static let rowTitleInset: CGFloat = 27
+        static let rowDurationInset: CGFloat = 16.5
+        static let rowIconInset: CGFloat = 6
+        /// 搜索框左右内边距（设计稿实测 13 点）。
+        static let searchFieldInset: CGFloat = 13
     }
 
     enum Font {
-        static func navTitle() -> UIFont { named("Helvetica-Bold", size: 20, fallback: .bold) }
-        static func navStackPrimary() -> UIFont { named("Helvetica-Bold", size: 13, fallback: .bold) }
+        static func navTitle() -> UIFont { named("Helvetica-Bold", size: 18, fallback: .bold) }
+        static func navStackPrimary() -> UIFont { named("Helvetica-Bold", size: 14, fallback: .bold) }
         static func navStackSecondary() -> UIFont { named("Helvetica", size: 11, fallback: .regular) }
-        static func rowTitle() -> UIFont { named("Helvetica", size: 20, fallback: .regular) }
-        static func rowDetail() -> UIFont { named("Helvetica", size: 17, fallback: .regular) }
-        static func darkRow() -> UIFont { named("Helvetica-Bold", size: 18, fallback: .bold) }
-        static func control() -> UIFont { named("Helvetica-Bold", size: 13, fallback: .bold) }
-        static func tabLabel() -> UIFont { named("Helvetica", size: 13, fallback: .regular) }
-        static func timeLabel() -> UIFont { named("Helvetica-Bold", size: 15, fallback: .bold) }
+        static func rowTitle() -> UIFont { named("Helvetica", size: 14, fallback: .regular) }
+        static func rowDetail() -> UIFont { named("Helvetica", size: 13, fallback: .regular) }
+        static func darkRow() -> UIFont { named("Helvetica-Bold", size: 17, fallback: .bold) }
+        static func control() -> UIFont { named("Helvetica-Bold", size: 12, fallback: .bold) }
+        static func tabLabel() -> UIFont { named("Helvetica", size: 10, fallback: .regular) }
+        static func timeLabel() -> UIFont { named("Helvetica-Bold", size: 17, fallback: .bold) }
         static func indexLabel() -> UIFont { named("Helvetica-Bold", size: 13, fallback: .bold) }
         static func coverInitial() -> UIFont { named("Helvetica-Bold", size: 260, fallback: .bold) }
-        static func gridTitle() -> UIFont { named("Helvetica-Bold", size: 15, fallback: .bold) }
-        static func gridDetail() -> UIFont { named("Helvetica", size: 13, fallback: .regular) }
-        static func sectionHeader() -> UIFont { named("Helvetica-Bold", size: 17, fallback: .bold) }
+        static func gridTitle() -> UIFont { named("Helvetica-Bold", size: 13, fallback: .bold) }
+        static func gridDetail() -> UIFont { named("Helvetica", size: 11, fallback: .regular) }
+        static func sectionHeader() -> UIFont { named("Helvetica-Bold", size: 13, fallback: .bold) }
 
         private static func named(_ name: String, size: CGFloat, fallback: UIFont.Weight) -> UIFont {
             UIFont(name: name, size: size) ?? .systemFont(ofSize: size, weight: fallback)
