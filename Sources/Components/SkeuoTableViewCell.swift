@@ -1,12 +1,16 @@
 import UIKit
 
-/// 列表单元格：白底、蓝色渐变选中态，选中时文字转白。
+/// 列表单元格：白底、左侧歌曲名、右侧灰色时长；当前播放行文字为蓝色并带小喇叭。
+/// 选中时是蓝色渐变底加白字。
 final class SkeuoTableViewCell: UITableViewCell {
 
     static let reuseID = "SkeuoTableViewCell"
 
     let titleLabel = UILabel()
     let detailLabel = UILabel()
+
+    private let indicatorView = UIImageView()
+    private var isPlaying = false
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -17,21 +21,33 @@ final class SkeuoTableViewCell: UITableViewCell {
             colors: [SkeuoTheme.Color.selectionTop, SkeuoTheme.Color.selectionBottom]
         )
 
+        indicatorView.image = SkeuoIcon.image(.speaker, size: 16)
+        indicatorView.tintColor = SkeuoTheme.Color.playingBlue
+        indicatorView.contentMode = .scaleAspectFit
+        indicatorView.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(indicatorView)
+
         titleLabel.font = SkeuoTheme.Font.rowTitle()
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(titleLabel)
 
         detailLabel.font = SkeuoTheme.Font.rowDetail()
+        detailLabel.textAlignment = .right
         detailLabel.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(detailLabel)
 
         NSLayoutConstraint.activate([
-            titleLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 14),
-            titleLabel.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 6),
-            titleLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -14),
-            detailLabel.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
-            detailLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 2),
-            detailLabel.trailingAnchor.constraint(equalTo: titleLabel.trailingAnchor)
+            indicatorView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 7),
+            indicatorView.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+            indicatorView.widthAnchor.constraint(equalToConstant: 16),
+            indicatorView.heightAnchor.constraint(equalToConstant: 16),
+
+            titleLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 26),
+            titleLabel.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: detailLabel.leadingAnchor, constant: -8),
+
+            detailLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -26),
+            detailLabel.centerYAnchor.constraint(equalTo: contentView.centerYAnchor)
         ])
 
         applyColors(selected: false)
@@ -46,17 +62,31 @@ final class SkeuoTableViewCell: UITableViewCell {
         applyColors(selected: selected)
     }
 
-    func configure(title: String, detail: String?) {
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        isPlaying = false
+        indicatorView.isHidden = true
+        applyColors(selected: false)
+    }
+
+    func configure(title: String, detail: String?, isPlaying: Bool = false) {
         titleLabel.text = title
         detailLabel.text = detail
-        detailLabel.isHidden = (detail == nil)
+        self.isPlaying = isPlaying
+        indicatorView.isHidden = !isPlaying
+        applyColors(selected: isSelected)
         accessibilityLabel = [title, detail].compactMap { $0 }.joined(separator: "，")
     }
 
     private func applyColors(selected: Bool) {
-        titleLabel.textColor = selected ? .white : SkeuoTheme.Color.textPrimary
-        detailLabel.textColor = selected
-            ? UIColor.white.withAlphaComponent(0.85)
-            : SkeuoTheme.Color.textSecondary
+        if selected {
+            titleLabel.textColor = .white
+            detailLabel.textColor = UIColor.white.withAlphaComponent(0.85)
+            indicatorView.tintColor = .white
+        } else {
+            titleLabel.textColor = isPlaying ? SkeuoTheme.Color.playingBlue : SkeuoTheme.Color.textPrimary
+            detailLabel.textColor = SkeuoTheme.Color.textSecondary
+            indicatorView.tintColor = SkeuoTheme.Color.playingBlue
+        }
     }
 }

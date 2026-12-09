@@ -2,10 +2,10 @@ import UIKit
 
 struct SkeuoTabItem {
     let title: String
-    let icon: UIImage?   // 设计稿定稿后替换为自绘图标
+    let icon: SkeuoIcon.Kind
 }
 
-/// 自绘标签栏：金属灰渐变底、顶部高光线、等分按钮。图标待设计稿确定后补齐。
+/// 自绘标签栏：黑色背景、顶部高光线、等宽标签；选中项是通高的略亮渐变。
 final class SkeuoTabBar: UIView {
 
     var onSelect: ((Int) -> Void)?
@@ -24,7 +24,7 @@ final class SkeuoTabBar: UIView {
         background.translatesAutoresizingMaskIntoConstraints = false
         addSubview(background)
 
-        highlightLine.backgroundColor = UIColor.white.withAlphaComponent(0.35)
+        highlightLine.backgroundColor = UIColor.white.withAlphaComponent(0.22)
         highlightLine.translatesAutoresizingMaskIntoConstraints = false
         addSubview(highlightLine)
 
@@ -80,6 +80,9 @@ final class SkeuoTabBar: UIView {
 
 private final class SkeuoTabButton: UIControl {
 
+    private let selectedBackground = SkeuoGradientView(
+        colors: [SkeuoTheme.Color.tabSelectedTop, SkeuoTheme.Color.tabSelectedBottom]
+    )
     private let iconView = UIImageView()
     private let titleLabel = UILabel()
 
@@ -87,27 +90,37 @@ private final class SkeuoTabButton: UIControl {
         didSet { updateAppearance() }
     }
 
+    override var isHighlighted: Bool {
+        didSet { updateAppearance() }
+    }
+
     init(item: SkeuoTabItem) {
         super.init(frame: .zero)
 
-        iconView.image = item.icon
+        selectedBackground.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(selectedBackground)
+
+        iconView.image = SkeuoIcon.image(item.icon, size: SkeuoTheme.Metrics.tabIconSize)
         iconView.contentMode = .scaleAspectFit
-        iconView.tintColor = .white
         iconView.translatesAutoresizingMaskIntoConstraints = false
         addSubview(iconView)
 
         titleLabel.text = item.title
-        titleLabel.font = SkeuoTheme.Font.rowDetail()
+        titleLabel.font = SkeuoTheme.Font.tabLabel()
         titleLabel.textAlignment = .center
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         addSubview(titleLabel)
 
         NSLayoutConstraint.activate([
+            selectedBackground.topAnchor.constraint(equalTo: topAnchor),
+            selectedBackground.leadingAnchor.constraint(equalTo: leadingAnchor),
+            selectedBackground.trailingAnchor.constraint(equalTo: trailingAnchor),
+            selectedBackground.bottomAnchor.constraint(equalTo: bottomAnchor),
             iconView.centerXAnchor.constraint(equalTo: centerXAnchor),
             iconView.topAnchor.constraint(equalTo: topAnchor, constant: 6),
-            iconView.widthAnchor.constraint(equalToConstant: 24),
-            iconView.heightAnchor.constraint(equalToConstant: 24),
-            titleLabel.topAnchor.constraint(equalTo: iconView.bottomAnchor, constant: 2),
+            iconView.widthAnchor.constraint(equalToConstant: SkeuoTheme.Metrics.tabIconSize),
+            iconView.heightAnchor.constraint(equalToConstant: SkeuoTheme.Metrics.tabIconSize),
+            titleLabel.topAnchor.constraint(equalTo: iconView.bottomAnchor, constant: 1),
             titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor),
             titleLabel.trailingAnchor.constraint(equalTo: trailingAnchor)
         ])
@@ -123,7 +136,9 @@ private final class SkeuoTabButton: UIControl {
     }
 
     private func updateAppearance() {
-        titleLabel.textColor = isSelected ? UIColor.white : UIColor.white.withAlphaComponent(0.6)
-        iconView.alpha = isSelected ? 1 : 0.6
+        selectedBackground.isHidden = !isSelected
+        let color = isSelected ? SkeuoTheme.Color.tabIcon : SkeuoTheme.Color.tabIconDim
+        iconView.tintColor = isHighlighted ? SkeuoTheme.Color.tabIcon : color
+        titleLabel.textColor = isSelected ? SkeuoTheme.Color.tabIcon : SkeuoTheme.Color.tabIconDim
     }
 }

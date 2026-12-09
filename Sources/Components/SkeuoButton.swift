@@ -1,19 +1,34 @@
 import UIKit
 
-/// 玻璃质感按钮：上亮下暗渐变、顶部高光条、深色细描边、外投影，按下整体变暗。
+/// iOS 5 风格圆角按钮：深色亮面渐变、细描边、顶部高光，按下时整体变暗。
+/// 也可以只放图标（播放控制用无背景的 plain 样式）。
 final class SkeuoButton: UIControl {
 
     enum Style {
-        case navBar
-        case glass
-        case blue
+        case navBar   // 深色导航栏上的边框按钮
+        case plain    // 无背景，只有图标
     }
 
-    private let titleLabel = UILabel()
     private let background = SkeuoGradientView(colors: [])
-    private let highlight = UIView()
+    private let highlightLine = UIView()
+    private let titleLabel = UILabel()
+    private let iconView = UIImageView()
     private let style: Style
-    private var title: String
+    private var title = ""
+    private var iconKind: SkeuoIcon.Kind?
+
+    /// 图标边长：导航栏按钮 20 点；播放控制图标默认 30 点，可按设计稿覆盖。
+    private let iconSize: CGFloat
+
+    /// 未启用状态用暗一些的白色（评分栏的未评分星）。
+    var isDimmed = false {
+        didSet { updateAppearance() }
+    }
+
+    /// 开启状态：图标换成蓝色（重复 / 随机按钮用）。
+    var isActive = false {
+        didSet { updateAppearance() }
+    }
 
     override var isHighlighted: Bool {
         didSet { updateAppearance() }
@@ -24,14 +39,36 @@ final class SkeuoButton: UIControl {
     }
 
     override var intrinsicContentSize: CGSize {
-        CGSize(width: max(64, titleLabel.intrinsicContentSize.width + 32), height: 32)
+        let contentWidth: CGFloat
+        if iconKind != nil {
+            contentWidth = iconSize
+        } else {
+            contentWidth = titleLabel.intrinsicContentSize.width
+        }
+        let padding: CGFloat = (style == .plain) ? 0 : 12
+        let height: CGFloat = (style == .plain)
+            ? SkeuoTheme.Metrics.minTouchTarget
+            : SkeuoTheme.Metrics.buttonHeight
+        let width: CGFloat = (style == .plain)
+            ? SkeuoTheme.Metrics.minTouchTarget
+            : contentWidth + padding * 2
+        return CGSize(width: width, height: height)
     }
 
-    init(title: String, style: Style = .glass) {
+    init(title: String, style: Style = .navBar) {
         self.style = style
-        self.title = title
+        self.iconSize = (style == .plain) ? 30 : SkeuoTheme.Metrics.navIconSize
         super.init(frame: .zero)
         setup()
+        setTitle(title, for: .normal)
+    }
+
+    init(icon: SkeuoIcon.Kind, style: Style = .navBar, iconSize: CGFloat? = nil) {
+        self.style = style
+        self.iconSize = iconSize ?? ((style == .plain) ? 30 : SkeuoTheme.Metrics.navIconSize)
+        super.init(frame: .zero)
+        setup()
+        setIcon(icon)
     }
 
     required init?(coder: NSCoder) {
@@ -41,73 +78,118 @@ final class SkeuoButton: UIControl {
     func setTitle(_ text: String?, for state: UIControl.State) {
         title = text ?? ""
         titleLabel.text = title
+        iconKind = nil
+        iconView.isHidden = true
+        titleLabel.isHidden = title.isEmpty
         accessibilityLabel = title
+        invalidateIntrinsicContentSize()
+        updateAppearance()
+    }
+
+    func setIcon(_ kind: SkeuoIcon.Kind?) {
+        iconKind = kind
+        if let kind {
+            iconView.image = SkeuoIcon.image(kind, size: iconSize)
+            iconView.isHidden = false
+            titleLabel.isHidden = true
+        } else {
+            iconView.isHidden = true
+            titleLabel.isHidden = title.isEmpty
+        }
+        invalidateIntrinsicContentSize()
+        updateAppearance()
+    }
+
+    /// 把可点击区域撑到至少 44×44 点，符合 iOS 5 的最小点击区要求。
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        let target = SkeuoTheme.Metrics.minTouchTarget
+        let dx = max(0, (target - bounds.width) / 2)
+        let dy = max(0, (target - bounds.height) / 2)
+        let expanded = bounds.inset(by: UIEdgeInsets(top: -dy, left: -dx, bottom: -dy, right: -dx))
+        return expanded.contains(point)
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
         let radius = SkeuoTheme.Metrics.buttonCornerRadius
         background.layer.cornerRadius = radius
-        layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: radius).cgPath
+        layer.cornerRadius = radius
     }
 
     private func setup() {
+        translatesAutoresizingMaskIntoConstraints = false
+
         background.translatesAutoresizingMaskIntoConstraints = false
         background.clipsToBounds = true
         addSubview(background)
 
-        highlight.backgroundColor = UIColor.white.withAlphaComponent(0.35)
-        highlight.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(highlight)
+        highlightLine.backgroundColor = UIColor.white.withAlphaComponent(0.3)
+        highlightLine.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(highlightLine)
 
         titleLabel.font = SkeuoTheme.Font.control()
         titleLabel.textAlignment = .center
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         addSubview(titleLabel)
 
+        iconView.contentMode = .scaleAspectFit
+        iconView.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(iconView)
+
         NSLayoutConstraint.activate([
             background.topAnchor.constraint(equalTo: topAnchor),
             background.leadingAnchor.constraint(equalTo: leadingAnchor),
             background.trailingAnchor.constraint(equalTo: trailingAnchor),
             background.bottomAnchor.constraint(equalTo: bottomAnchor),
-            highlight.topAnchor.constraint(equalTo: topAnchor, constant: 1),
-            highlight.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 1),
-            highlight.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -1),
-            highlight.heightAnchor.constraint(equalToConstant: 1),
+            highlightLine.topAnchor.constraint(equalTo: topAnchor, constant: 1),
+            highlightLine.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 1),
+            highlightLine.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -1),
+            highlightLine.heightAnchor.constraint(equalToConstant: 1),
             titleLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
             titleLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
-            titleLabel.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 12),
-            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -12)
+            titleLabel.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 8),
+            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -8),
+            iconView.centerXAnchor.constraint(equalTo: centerXAnchor),
+            iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
+            iconView.widthAnchor.constraint(equalToConstant: iconSize),
+            iconView.heightAnchor.constraint(equalToConstant: iconSize)
         ])
 
-        layer.borderWidth = 1
-        layer.borderColor = UIColor.black.withAlphaComponent(0.45).cgColor
-        layer.shadowColor = UIColor.black.cgColor
-        layer.shadowOpacity = 0.35
-        layer.shadowOffset = CGSize(width: 0, height: 1)
-        layer.shadowRadius = 2
+        layer.borderWidth = (style == .plain) ? 0 : 1
+        layer.borderColor = UIColor.black.withAlphaComponent(0.55).cgColor
 
         isAccessibilityElement = true
         accessibilityTraits = .button
 
-        setTitle(title, for: .normal)
         updateAppearance()
     }
 
     private func updateAppearance() {
-        let colors: [UIColor]
+        let pressed = isHighlighted || !isEnabled
+
         switch style {
         case .navBar:
-            colors = [UIColor(hex: 0x8E8E8E), UIColor(hex: 0x3C3C3C)]
-        case .glass:
-            colors = [UIColor(hex: 0xF2F2F2), UIColor(hex: 0xB4B4B4)]
-        case .blue:
-            colors = [SkeuoTheme.Color.selectionTop, SkeuoTheme.Color.selectionBottom]
+            background.isHidden = false
+            highlightLine.isHidden = false
+            background.setColors(
+                pressed
+                    ? [SkeuoTheme.Color.navButtonPressedTop, SkeuoTheme.Color.navButtonPressedBottom]
+                    : [SkeuoTheme.Color.navButtonTop, SkeuoTheme.Color.navButtonBottom]
+            )
+            titleLabel.textColor = SkeuoTheme.Color.textOnDark
+            titleLabel.shadowColor = UIColor.black.withAlphaComponent(0.6)
+            titleLabel.shadowOffset = CGSize(width: 0, height: -1)
+            iconView.tintColor = SkeuoTheme.Color.textOnDark
+        case .plain:
+            background.isHidden = true
+            highlightLine.isHidden = true
+            if pressed {
+                iconView.tintColor = SkeuoTheme.Color.textOnDarkSecondary
+            } else {
+                iconView.tintColor = isActive ? SkeuoTheme.Color.activeBlue : SkeuoTheme.Color.textOnDark
+            }
         }
 
-        let dimmed = isHighlighted || !isEnabled
-        background.setColors(dimmed ? colors.map { $0.withAlphaComponent(0.72) } : colors)
-        titleLabel.textColor = (style == .glass) ? SkeuoTheme.Color.textPrimary : .white
-        alpha = isEnabled ? 1 : 0.5
+        alpha = isEnabled ? (isDimmed ? 0.55 : 1) : 0.5
     }
 }

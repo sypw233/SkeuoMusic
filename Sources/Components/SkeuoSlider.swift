@@ -1,6 +1,6 @@
 import UIKit
 
-/// 自绘滑块：凹槽轨道、蓝色已填充段、带高光与投影的圆形滑块。
+/// 自绘滑块：浅灰白凹槽轨道、带高光的蓝色已填充段、白色圆形滑块。
 final class SkeuoSlider: UIControl {
 
     var minimumValue: Float = 0
@@ -15,40 +15,41 @@ final class SkeuoSlider: UIControl {
 
     private let track = UIView()
     private let fill = SkeuoGradientView(
-        colors: [SkeuoTheme.Color.selectionTop, SkeuoTheme.Color.selectionBottom]
+        colors: [SkeuoTheme.Color.sliderFillTop, SkeuoTheme.Color.sliderFillBottom]
     )
-    private let thumb = UIView()
+    private let thumb = SkeuoGradientView(
+        colors: [SkeuoTheme.Color.sliderThumbTop, SkeuoTheme.Color.sliderThumbBottom]
+    )
+
+    private let trackHeight: CGFloat = 4
+    private let thumbSize: CGFloat = 20
 
     override var intrinsicContentSize: CGSize {
-        CGSize(width: UIView.noIntrinsicMetric, height: 28)
+        CGSize(width: UIView.noIntrinsicMetric, height: thumbSize + 8)
     }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
 
-        track.backgroundColor = SkeuoTheme.Color.controlTrack
+        track.backgroundColor = SkeuoTheme.Color.sliderTrack
         track.layer.borderWidth = 1
-        track.layer.borderColor = UIColor.black.withAlphaComponent(0.5).cgColor
+        track.layer.borderColor = SkeuoTheme.Color.sliderTrackBorder.cgColor
         addSubview(track)
 
         fill.clipsToBounds = true
         addSubview(fill)
 
-        thumb.backgroundColor = UIColor(hex: 0xF4F4F4)
         thumb.layer.borderWidth = 1
-        thumb.layer.borderColor = UIColor.black.withAlphaComponent(0.4).cgColor
+        thumb.layer.borderColor = UIColor.black.withAlphaComponent(0.35).cgColor
         thumb.layer.shadowColor = UIColor.black.cgColor
-        thumb.layer.shadowOpacity = 0.4
+        thumb.layer.shadowOpacity = 0.35
         thumb.layer.shadowOffset = CGSize(width: 0, height: 1)
         thumb.layer.shadowRadius = 2
         addSubview(thumb)
 
-        addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:))))
-
         isAccessibilityElement = true
         accessibilityTraits = .adjustable
     }
-
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
@@ -56,8 +57,6 @@ final class SkeuoSlider: UIControl {
     override func layoutSubviews() {
         super.layoutSubviews()
 
-        let trackHeight: CGFloat = 9
-        let thumbSize: CGFloat = 22
         let trackRect = CGRect(
             x: 0,
             y: bounds.midY - trackHeight / 2,
@@ -93,14 +92,31 @@ final class SkeuoSlider: UIControl {
         sendActions(for: .valueChanged)
     }
 
-    @objc private func handlePan(_ gesture: UIPanGestureRecognizer) {
-        let location = gesture.location(in: self)
+    // MARK: - 触摸跟踪（点一下直接跳到该位置，拖动连续更新）
+
+    override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+        updateValue(for: touch.location(in: self))
+        return true
+    }
+
+    override func continueTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+        updateValue(for: touch.location(in: self))
+        return true
+    }
+
+    override func endTracking(_ touch: UITouch?, with event: UIEvent?) {
+        super.endTracking(touch, with: event)
+        sendActions(for: .editingDidEnd)
+    }
+
+    override func cancelTracking(with event: UIEvent?) {
+        super.cancelTracking(with: event)
+        sendActions(for: .editingDidEnd)
+    }
+
+    private func updateValue(for location: CGPoint) {
         let ratio = bounds.width > 0 ? Float(location.x / bounds.width) : 0
         value = minimumValue + (maximumValue - minimumValue) * min(max(ratio, 0), 1)
         sendActions(for: .valueChanged)
-
-        if gesture.state == .ended || gesture.state == .cancelled {
-            sendActions(for: .editingDidEnd)
-        }
     }
 }
