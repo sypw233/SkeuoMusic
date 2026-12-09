@@ -22,10 +22,10 @@ final class NowPlayingViewController: SkeuoViewController {
     private let indexLabel = UILabel()
     private let elapsedLabel = UILabel()
     private let remainingLabel = UILabel()
-    private let progressSlider = SkeuoSlider(trackHeight: 10, thumbSize: 22)
-    private let repeatButton = SkeuoButton(icon: .repeatAll, style: .plain, iconSize: 26)
-    private let geniusButton = SkeuoButton(icon: .genius, style: .plain, iconSize: 34)
-    private let shuffleButton = SkeuoButton(icon: .shuffle, style: .plain, iconSize: 28)
+    private let progressSlider = SkeuoSlider(trackHeight: 9, thumbSize: 23)
+    private let repeatButton = SkeuoButton(icon: .repeatAll, style: .plain, iconSize: 22)
+    private let geniusButton = SkeuoButton(icon: .genius, style: .plain, iconSize: 30)
+    private let shuffleButton = SkeuoButton(icon: .shuffle, style: .plain, iconSize: 24)
 
     private let artworkView = UIImageView()
     private let messageLabel = UILabel()
@@ -33,15 +33,15 @@ final class NowPlayingViewController: SkeuoViewController {
         colors: [SkeuoTheme.Color.controlBandTop, SkeuoTheme.Color.controlBandBottom]
     )
     private let bandHighlight = UIView()
-    private let previousButton = SkeuoButton(icon: .previous, style: .plain, iconSize: 44)
-    private let playPauseButton = SkeuoButton(icon: .play, style: .plain, iconSize: 44)
-    private let nextButton = SkeuoButton(icon: .next, style: .plain, iconSize: 44)
-    private let airplayButton = SkeuoButton(icon: .airplay, style: .plain, iconSize: 44)
+    private let previousButton = SkeuoButton(icon: .previous, style: .plain, iconSize: 32)
+    private let playPauseButton = SkeuoButton(icon: .play, style: .plain, iconSize: 34)
+    private let nextButton = SkeuoButton(icon: .next, style: .plain, iconSize: 32)
+    private let airplayButton = SkeuoButton(icon: .airplay, style: .plain, iconSize: 30)
     private let routePicker = AVRoutePickerView()
     private let volumeArea = UIView()
     private let volumeMinIcon = UIImageView()
     private let volumeMaxIcon = UIImageView()
-    private let volumeSlider = SkeuoSlider(trackHeight: 14, thumbSize: 30)
+    private let volumeSlider = SkeuoSlider(trackHeight: 9, thumbSize: 23)
     private let systemVolumeView = MPVolumeView(frame: .zero)
 
     private var morePanelHeightConstraint: NSLayoutConstraint?
@@ -199,7 +199,7 @@ final class NowPlayingViewController: SkeuoViewController {
         volumeArea.addSubview(volumeSlider)
 
         // 音量条两端的喇叭图标：iOS 5 的音量条就是小喇叭 + 滑块 + 大喇叭。
-        for (icon, size) in [(volumeMinIcon, CGFloat(18)), (volumeMaxIcon, CGFloat(26))] {
+        for (icon, size) in [(volumeMinIcon, CGFloat(14)), (volumeMaxIcon, CGFloat(20))] {
             icon.image = SkeuoIcon.image(.speaker, size: size)
             icon.tintColor = SkeuoTheme.Color.textOnDarkSecondary
             icon.contentMode = .scaleAspectFit
