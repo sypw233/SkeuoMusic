@@ -1,0 +1,18 @@
+# Xcode
+*.xcodeproj/
+*.xcworkspace/
+!*.xcodeproj/project.xcworkspace/xcshareddata/
+DerivedData/
+build/
+*.xcarchive
+*.ipa
+*.dSYM.zip
+
+# XcodeGen 生成
+App/Info.plist
+
+# macOS
+.DS_Store
+
+# 本地素材与临时文件
+/tmp/
