@@ -20,18 +20,22 @@ final class CarPlayContentTests: XCTestCase {
         }
     }
 
+    private func items(of template: CPListTemplate) -> [CPListItem] {
+        (template.sections.first?.items ?? []).compactMap { $0 as? CPListItem }
+    }
+
     func testListTemplateMirrorsLibrary() {
         let template = CarPlayContent.listTemplate(tracks: makeTracks(3)) { _ in }
         XCTAssertEqual(template.sections.count, 1)
-        let items = template.sections.first?.items ?? []
-        XCTAssertEqual(items.count, 3)
-        XCTAssertEqual(items.first?.text, "Song 0")
-        XCTAssertEqual(items.first?.detailText, "Artist 0")
+        let list = items(of: template)
+        XCTAssertEqual(list.count, 3)
+        XCTAssertEqual(list.first?.text, "Song 0")
+        XCTAssertEqual(list.first?.detailText, "Artist 0")
     }
 
     func testListTemplateIsCapped() {
         let template = CarPlayContent.listTemplate(tracks: makeTracks(120)) { _ in }
-        XCTAssertEqual(template.sections.first?.items.count, CarPlayContent.maxItems)
+        XCTAssertEqual(items(of: template).count, CarPlayContent.maxItems)
     }
 
     func testSelectingItemReportsItsIndex() {
@@ -39,10 +43,11 @@ final class CarPlayContentTests: XCTestCase {
         let template = CarPlayContent.listTemplate(tracks: makeTracks(3)) { index in
             selected = index
         }
-        guard let item = template.sections.first?.items[2] else {
+        let list = items(of: template)
+        guard list.count > 2 else {
             return XCTFail("列表里没有第三项")
         }
-        item.handler?(item, {})
+        list[2].handler?(list[2], {})
         XCTAssertEqual(selected, 2)
     }
 }
