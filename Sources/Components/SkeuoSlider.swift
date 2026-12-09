@@ -60,7 +60,7 @@ final class SkeuoSlider: UIControl {
     /// 内部装饰视图（背景、高光线、图标）默认会参与命中测试，触摸会被它们吃掉，
     /// 控件本身永远收不到 tracking，所以这里统一由控件自己接管命中。
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        point(inside: point, with: event) ? self : nil
+        self.point(inside: point, with: event) ? self : nil
     }
 
     override func layoutSubviews() {
