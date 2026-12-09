@@ -110,6 +110,13 @@ final class SkeuoButton: UIControl {
         return expanded.contains(point)
     }
 
+
+    /// 内部装饰视图（背景、高光线、图标）默认会参与命中测试，触摸会被它们吃掉，
+    /// 控件本身永远收不到 tracking，所以这里统一由控件自己接管命中。
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        point(inside: point, with: event) ? self : nil
+    }
+
     // MARK: - 触摸跟踪
     // UIControl 本身不会派发 .touchUpInside（只有 UIButton 会），这里自己实现，
     // 否则所有按钮点了都没反应。
