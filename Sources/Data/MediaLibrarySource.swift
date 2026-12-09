@@ -13,7 +13,7 @@ struct MediaLibrarySource: TrackSource {
             throw TrackSourceError.notAuthorized
         }
 
-        let items = MPMediaQuery.songs()?.items ?? []
+        let items = MPMediaQuery.songs().items ?? []
         return items.compactMap { item in
             guard let assetURL = item.assetURL else { return nil }
             return Track(
