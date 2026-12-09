@@ -90,6 +90,32 @@ final class MoreViewController: SkeuoTablePageViewController {
             ]
         )
 
+        let soundSection = Section(
+            title: "声音与网络",
+            rows: [
+                Row(
+                    title: "均衡器",
+                    detail: EqualizerController.shared.selectedName,
+                    isAction: false
+                ) { [weak self] in
+                    self?.presentDetail(EqualizerViewController())
+                },
+                Row(
+                    title: "流媒体",
+                    detail: "\(AppEnvironment.shared.streamSource.entries().count) 个",
+                    isAction: false
+                ) { [weak self] in
+                    guard let self else { return }
+                    self.presentDetail(
+                        StreamListViewController(
+                            source: AppEnvironment.shared.streamSource,
+                            engine: self.engine
+                        )
+                    )
+                }
+            ]
+        )
+
         let aboutSection = Section(
             title: "关于",
             rows: [
@@ -98,7 +124,7 @@ final class MoreViewController: SkeuoTablePageViewController {
             ]
         )
 
-        sections = [librarySection, playbackSection, aboutSection]
+        sections = [librarySection, playbackSection, soundSection, aboutSection]
         tableView.reloadData()
     }
 

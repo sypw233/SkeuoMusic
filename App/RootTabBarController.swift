@@ -90,15 +90,17 @@ final class RootTabBarController: SkeuoViewController {
         miniPlayer.onOpen = { [weak self] in self?.presentNowPlaying() }
         miniPlayer.onPlayPause = { [weak self] in
             guard let self else { return }
-            if environment.engine.state == .playing {
-                environment.engine.pause()
+            let engine = self.environment.engine
+            if engine.state == .playing {
+                engine.pause()
             } else {
-                environment.engine.play()
+                engine.play()
             }
         }
         miniPlayer.onNext = { [weak self] in
             guard let self else { return }
-            Task { @MainActor in await environment.engine.next() }
+            let engine = self.environment.engine
+            Task { @MainActor in await engine.next() }
         }
 
         bindEngine()

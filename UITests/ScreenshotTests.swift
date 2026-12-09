@@ -90,6 +90,65 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// 歌词页、均衡器与流媒体页的走查。单独一个测试方法：即使某一页没打开，
+    /// 也不影响主走查那八张截图。
+    func testCaptureExtras() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-seed"]
+        app.launch()
+        dismissSystemAlerts(app)
+
+        guard app.cells.firstMatch.waitForExistence(timeout: 20) else { return }
+        app.cells.element(boundBy: 0).tap()
+        guard app.buttons["曲目列表"].waitForExistence(timeout: 10) else { return }
+        settle()
+
+        // 封面上向左轻扫 → 歌词页
+        let artwork = app.descendants(matching: .any).matching(identifier: "artwork").firstMatch
+        if artwork.exists {
+            artwork.swipeLeft()
+            settle()
+            capture("03b-lyrics", app: app)
+            // 右滑返回
+            app.windows.firstMatch.swipeRight()
+            settle()
+        }
+
+        // 回到标签栏
+        let moreTab = tab(app, "更多")
+        for _ in 0..<4 {
+            if waitUntilHittable(moreTab, timeout: 1) { break }
+            let back = app.buttons["返回"].firstMatch
+            guard back.exists, back.isHittable else { break }
+            back.tap()
+            settle()
+        }
+        guard waitUntilHittable(moreTab, timeout: 10) else { return }
+        moreTab.tap()
+        settle()
+
+        // 均衡器
+        let eqRow = app.staticTexts["均衡器"].firstMatch
+        if eqRow.exists, eqRow.isHittable {
+            eqRow.tap()
+            settle()
+            capture("09-equalizer", app: app)
+            let back = app.buttons["返回"].firstMatch
+            if back.exists, back.isHittable {
+                back.tap()
+                settle()
+            }
+        }
+
+        // 流媒体
+        let streamRow = app.staticTexts["流媒体"].firstMatch
+        if streamRow.exists, streamRow.isHittable {
+            streamRow.tap()
+            settle()
+            capture("10-streams", app: app)
+        }
+    }
+
     // MARK: - 辅助
 
     private func tab(_ app: XCUIApplication, _ name: String) -> XCUIElement {

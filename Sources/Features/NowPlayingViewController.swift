@@ -199,7 +199,7 @@ final class NowPlayingViewController: SkeuoViewController {
         volumeArea.addSubview(volumeSlider)
 
         // 音量条两端的喇叭图标：iOS 5 的音量条就是小喇叭 + 滑块 + 大喇叭。
-        for (icon, size) in [(volumeMinIcon, 18), (volumeMaxIcon, 26)] {
+        for (icon, size) in [(volumeMinIcon, CGFloat(18)), (volumeMaxIcon, CGFloat(26))] {
             icon.image = SkeuoIcon.image(.speaker, size: size)
             icon.tintColor = SkeuoTheme.Color.textOnDarkSecondary
             icon.contentMode = .scaleAspectFit
@@ -313,6 +313,11 @@ final class NowPlayingViewController: SkeuoViewController {
         artworkView.addGestureRecognizer(
             UITapGestureRecognizer(target: self, action: #selector(handleArtworkTap))
         )
+
+        // iOS 5：在专辑封面上向左轻扫进入歌词页。
+        let lyricsSwipe = UISwipeGestureRecognizer(target: self, action: #selector(handleLyricsSwipe))
+        lyricsSwipe.direction = .left
+        artworkView.addGestureRecognizer(lyricsSwipe)
 
         previousButton.addTarget(self, action: #selector(handlePrevious), for: .touchUpInside)
         playPauseButton.addTarget(self, action: #selector(handlePlayPause), for: .touchUpInside)
@@ -531,6 +536,12 @@ final class NowPlayingViewController: SkeuoViewController {
     @objc private func handleSystemVolumeChanged() {
         guard let value = systemVolumeSlider?.value else { return }
         volumeSlider.value = value
+    }
+
+    @objc private func handleLyricsSwipe() {
+        let controller = LyricsViewController(engine: engine)
+        controller.modalPresentationStyle = .fullScreen
+        present(controller, animated: true)
     }
 
     private func presentTrackList() {

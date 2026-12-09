@@ -29,6 +29,33 @@ enum DemoLibrary {
         return result
     }
 
+    /// 演示曲目的歌词：按曲目时长生成一份带时间戳的 LRC，走查时能看到逐行高亮。
+    static func lyrics(for track: Track) -> String? {
+        guard track.location.hasPrefix("demo://") else { return nil }
+        let lines = [
+            "♪ \(track.title) ♪",
+            "夜色落在窗台",
+            "远处有车灯划过",
+            "把今天慢慢收起来",
+            "耳机里是旧年的歌",
+            "时间走得不紧不慢",
+            "明天还会在原地等你",
+            "♪ 演示歌词 ♪"
+        ]
+        let step = max(4, track.duration / Double(lines.count))
+        var text = "[ti:\(track.title)]\n"
+        if let artist = track.artist {
+            text += "[ar:\(artist)]\n"
+        }
+        for (index, line) in lines.enumerated() {
+            let time = Double(index) * step
+            let minutes = Int(time) / 60
+            let seconds = time - Double(minutes * 60)
+            text += String(format: "[%02d:%05.2f]%@\n", minutes, seconds, line)
+        }
+        return text
+    }
+
     private struct Song {
         let title: String
         let duration: TimeInterval

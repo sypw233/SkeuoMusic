@@ -8,17 +8,19 @@ final class AppEnvironment {
 
     let localSource = LocalFileSource()
     let mediaLibrarySource = MediaLibrarySource()
+    let streamSource = StreamSource()
 
     /// 演示模式（启动参数 `--demo-seed`）：注入演示曲目与静音音频来源，界面走查与 CI 截图用。
     let isDemoMode: Bool
 
     private(set) lazy var resolver: TrackSourceResolver = {
-        var sources: [TrackSource] = [self.localSource, self.mediaLibrarySource]
+        var sources: [TrackSource] = [self.localSource, self.mediaLibrarySource, self.streamSource]
+        // 演示来源放在最后：它和流媒体同为 .stream，后加入的会覆盖前者。
         if self.isDemoMode { sources.append(DemoSource()) }
         return TrackSourceResolver(sources)
     }()
 
-    private(set) lazy var engine = AVPlayerEngine(resolver: self.resolver)
+    private(set) lazy var engine = EqualizerPlayerEngine(resolver: self.resolver)
 
     private(set) lazy var library: LibraryStore = {
         LibraryStore(
