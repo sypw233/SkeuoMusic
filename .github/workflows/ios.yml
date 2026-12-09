@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -14,7 +17,7 @@ jobs:
   build:
     name: Build and test (unsigned)
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 45
 
     steps:
       - name: Checkout
@@ -49,13 +52,21 @@ jobs:
           UDID=$(xcrun simctl list devices available --json | python3 -c "
           import json, sys
           data = json.load(sys.stdin)
+          preferred = ['iPhone 16', 'iPhone 16 Pro', 'iPhone 17', 'iPhone 17 Pro']
+          found = []
           for runtime, devices in data['devices'].items():
               if 'iOS' not in runtime:
                   continue
               for device in devices:
                   if device.get('isAvailable') and device['name'].startswith('iPhone'):
-                      print(device['udid'])
+                      found.append((device['name'], device['udid']))
+          for name in preferred:
+              for candidate, udid in found:
+                  if candidate == name:
+                      print(udid)
                       raise SystemExit
+          if found:
+              print(found[0][1])
           ")
           if [ -z "$UDID" ]; then
             echo "没有找到可用的 iPhone 模拟器" >&2
@@ -63,16 +74,22 @@ jobs:
           fi
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
 
-      - name: Test
+      - name: Build and test
+        id: test
         run: |
+          set -o pipefail
+          mkdir -p build
           xcodebuild test \
             -project SkeuoMusic.xcodeproj \
             -scheme SkeuoMusic \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
-            CODE_SIGNING_ALLOWED=NO
+            -resultBundlePath build/TestResult.xcresult \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build-test.log | tail -60
 
       - name: Archive (unsigned, device)
+        id: archive
         run: |
+          set -o pipefail
           xcodebuild archive \
             -project SkeuoMusic.xcodeproj \
             -scheme SkeuoMusic \
@@ -81,9 +98,10 @@ jobs:
             -archivePath build/SkeuoMusic.xcarchive \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY=""
+            CODE_SIGN_IDENTITY="" 2>&1 | tee build-archive.log | tail -30
 
       - name: Package ipa
+        id: package
         run: |
           APP=$(find build/SkeuoMusic.xcarchive/Products/Applications -maxdepth 1 -name '*.app' | head -1)
           if [ -z "$APP" ]; then
@@ -96,9 +114,54 @@ jobs:
           (cd build && zip -qry SkeuoMusic-unsigned.ipa Payload)
 
       - name: Upload unsigned ipa
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: SkeuoMusic-unsigned
           path: build/SkeuoMusic-unsigned.ipa
           if-no-files-found: error
           retention-days: 30
+
+      # 构建日志与真实界面截图回传到 ci-report 分支，方便不开浏览器也能核对编译结果与界面。
+      - name: Publish report to ci-report branch
+        if: always()
+        run: |
+          set -e
+          REPORT=/tmp/ci-report
+          rm -rf "$REPORT"
+          mkdir -p "$REPORT/shots"
+
+          {
+            echo "commit=$GITHUB_SHA"
+            echo "run=$GITHUB_RUN_ID"
+            echo "attempt=$GITHUB_RUN_ATTEMPT"
+            echo "job=${{ job.status }}"
+            echo "test=${{ steps.test.outcome }}"
+            echo "archive=${{ steps.archive.outcome }}"
+            echo "package=${{ steps.package.outcome }}"
+          } > "$REPORT/status.txt"
+
+          for log in build-test.log build-archive.log; do
+            if [ -f "$log" ]; then
+              grep -E "error:|warning:.*(deprecat|unused)|Testing failed|TEST FAILED|BUILD FAILED|\\*\\* " "$log" | head -120 > "$REPORT/$(basename "$log" .log)-errors.txt" || true
+              tail -c 40000 "$log" > "$REPORT/$(basename "$log" .log)-tail.log"
+            fi
+          done
+
+          if [ -n "${{ steps.sim.outputs.udid }}" ]; then
+            SHOTS=$(find "$HOME/Library/Developer/CoreSimulator/Devices/${{ steps.sim.outputs.udid }}/data/Containers/Data/Application" \
+              -maxdepth 3 -type d -name shots 2>/dev/null | head -1 || true)
+            if [ -n "$SHOTS" ]; then
+              cp "$SHOTS"/*.png "$REPORT/shots/" 2>/dev/null || true
+            fi
+          fi
+          ls -1 "$REPORT/shots" > "$REPORT/shots-list.txt" 2>/dev/null || true
+
+          cd "$REPORT"
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan ci-report
+          git add -A
+          git commit -q -m "ci report for $GITHUB_SHA (${{ job.status }})"
+          git push -q --force "https://x-access-token:$GITHUB_TOKEN@github.com/$GITHUB_REPOSITORY.git" ci-report

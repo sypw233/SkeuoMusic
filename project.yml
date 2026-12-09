@@ -64,17 +64,32 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.skeuomusic.tests
         GENERATE_INFOPLIST_FILE: YES
 
+  SkeuoMusicUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: SkeuoMusic
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.skeuomusic.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: SkeuoMusic
+
 schemes:
   SkeuoMusic:
     build:
       targets:
         SkeuoMusic: all
         SkeuoMusicTests: [test]
+        SkeuoMusicUITests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
         - SkeuoMusicTests
+        - SkeuoMusicUITests
     archive:
       config: Release

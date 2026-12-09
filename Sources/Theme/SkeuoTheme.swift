@@ -70,6 +70,7 @@ enum SkeuoTheme {
         static let textOnDarkSecondary = UIColor(white: 1, alpha: 0.62)
         static let playingBlue = UIColor(hex: 0x1E6FD9)
         static let activeBlue = UIColor(hex: 0x4AA3FF)
+        static let actionBlue = UIColor(hex: 0x1B6FD6)
     }
 
     enum Metrics {
@@ -88,6 +89,9 @@ enum SkeuoTheme {
         static let morePanelHeight: CGFloat = 104
         static let ratingBarHeight: CGFloat = 60
         static let artworkThumbnailSize: CGFloat = 34
+        static let sectionHeaderHeight: CGFloat = 30
+        static let gridSpacing: CGFloat = 16
+        static let gridLabelHeight: CGFloat = 44
     }
 
     enum Font {
@@ -101,6 +105,10 @@ enum SkeuoTheme {
         static func tabLabel() -> UIFont { named("Helvetica", size: 13, fallback: .regular) }
         static func timeLabel() -> UIFont { named("Helvetica-Bold", size: 15, fallback: .bold) }
         static func indexLabel() -> UIFont { named("Helvetica-Bold", size: 13, fallback: .bold) }
+        static func coverInitial() -> UIFont { named("Helvetica-Bold", size: 260, fallback: .bold) }
+        static func gridTitle() -> UIFont { named("Helvetica-Bold", size: 15, fallback: .bold) }
+        static func gridDetail() -> UIFont { named("Helvetica", size: 13, fallback: .regular) }
+        static func sectionHeader() -> UIFont { named("Helvetica-Bold", size: 17, fallback: .bold) }
 
         private static func named(_ name: String, size: CGFloat, fallback: UIFont.Weight) -> UIFont {
             UIFont(name: name, size: size) ?? .systemFont(ofSize: size, weight: fallback)
