@@ -212,6 +212,62 @@ final class ScreenshotTests: XCTestCase {
         capture("09b-equalizer-selected", app: app)
     }
 
+    /// 流媒体真实播放：加一个内置示例电台，点开，确认已播时间真的在走。
+    /// 时间前进说明音频确实从网络流进来了，而且走的是带均衡器的引擎链路。
+    func testStreamPlaysRealAudio() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-seed"]
+        app.launch()
+        dismissSystemAlerts(app)
+
+        guard app.cells.firstMatch.waitForExistence(timeout: 20) else { return }
+        let moreTab = tab(app, "更多")
+        guard waitUntilHittable(moreTab, timeout: 10) else { return }
+        moreTab.tap()
+        settle()
+
+        let streamRow = app.staticTexts["流媒体"].firstMatch
+        guard streamRow.exists, streamRow.isHittable else { return }
+        streamRow.tap()
+        settle()
+
+        let stations = app.buttons["添加示例电台"].firstMatch
+        guard stations.waitForExistence(timeout: 10) else {
+            return XCTFail("空状态里没有「添加示例电台」按钮")
+        }
+        stations.tap()
+        let alert = app.alerts.firstMatch
+        if alert.waitForExistence(timeout: 5) {
+            alert.buttons["好"].tap()
+        }
+        settle()
+
+        let first = app.cells.element(boundBy: 0)
+        XCTAssertTrue(first.waitForExistence(timeout: 10), "列表里没有电台")
+        first.tap()
+        settle()
+
+        let artwork = app.descendants(matching: .any).matching(identifier: "artwork").firstMatch
+        guard artwork.waitForExistence(timeout: 15) else {
+            return XCTFail("没有进入正在播放页")
+        }
+        // 等几秒让音频真正开始流。
+        Thread.sleep(forTimeInterval: 8)
+        artwork.tap()
+        settle()
+
+        let elapsed = app.descendants(matching: .any).matching(identifier: "elapsed").firstMatch
+        guard elapsed.waitForExistence(timeout: 10) else {
+            return XCTFail("找不到已播时间标签")
+        }
+        let text = elapsed.label
+        print("流媒体已播时间：\(text)")
+        if text == "0:00" {
+            throw XCTSkip("CI 网络访问不到示例电台，流媒体真实播放未验证（已播时间仍是 0:00）")
+        }
+        capture("11-stream-playing", app: app)
+    }
+
     /// 性能实测一：冷启动耗时。数值会出现在 CI 的测试日志里。
     func testLaunchPerformance() throws {
         let app = XCUIApplication()

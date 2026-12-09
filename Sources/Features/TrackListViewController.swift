@@ -250,7 +250,7 @@ private final class DarkTrackCell: UITableViewCell {
             rowBackground.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
 
             numberLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
-            numberLabel.trailingAnchor.constraint(equalTo: numberDivider.leadingAnchor, constant: -8),
+            numberLabel.widthAnchor.constraint(equalToConstant: 30),
             numberLabel.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
 
             numberDivider.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 68),
@@ -258,10 +258,11 @@ private final class DarkTrackCell: UITableViewCell {
             numberDivider.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
             numberDivider.widthAnchor.constraint(equalToConstant: 1),
 
-            indicatorView.trailingAnchor.constraint(equalTo: numberDivider.leadingAnchor, constant: -6),
+            // 官方截图里播放行是「序号 + 蓝色三角」，两者并存。
+            indicatorView.leadingAnchor.constraint(equalTo: numberLabel.trailingAnchor, constant: 6),
             indicatorView.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
-            indicatorView.widthAnchor.constraint(equalToConstant: 18),
-            indicatorView.heightAnchor.constraint(equalToConstant: 18),
+            indicatorView.widthAnchor.constraint(equalToConstant: 14),
+            indicatorView.heightAnchor.constraint(equalToConstant: 14),
 
             titleLabel.leadingAnchor.constraint(equalTo: numberDivider.trailingAnchor, constant: 20),
             titleLabel.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
@@ -288,8 +289,6 @@ private final class DarkTrackCell: UITableViewCell {
 
     func configure(number: Int, title: String, duration: String, isPlaying: Bool) {
         numberLabel.text = "\(number)."
-        // 正在播放的那一行用蓝色三角占位，序号让位，避免两者叠在一起。
-        numberLabel.isHidden = isPlaying
         titleLabel.text = title
         durationLabel.text = duration
         indicatorView.isHidden = !isPlaying

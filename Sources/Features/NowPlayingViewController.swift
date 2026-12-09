@@ -24,7 +24,9 @@ final class NowPlayingViewController: SkeuoViewController {
     private let remainingLabel = UILabel()
     private let progressSlider = SkeuoSlider(trackHeight: 8, thumbSize: 17)
     private let repeatButton = SkeuoButton(icon: .repeatAll, style: .plain, iconSize: 22)
+    private let pingLikeButton = SkeuoButton(icon: .pingLike, style: .plain, iconSize: 24)
     private let geniusButton = SkeuoButton(icon: .genius, style: .plain, iconSize: 30)
+    private let pingCommentButton = SkeuoButton(icon: .pingComment, style: .plain, iconSize: 24)
     private let shuffleButton = SkeuoButton(icon: .shuffle, style: .plain, iconSize: 24)
 
     private let artworkView = UIImageView()
@@ -128,13 +130,18 @@ final class NowPlayingViewController: SkeuoViewController {
         }
         elapsedLabel.textAlignment = .left
         remainingLabel.textAlignment = .right
+        elapsedLabel.accessibilityIdentifier = "elapsed"
+        remainingLabel.accessibilityIdentifier = "remaining"
         elapsedLabel.text = "0:00"
         remainingLabel.text = "-0:00"
 
         progressSlider.translatesAutoresizingMaskIntoConstraints = false
         morePanel.addSubview(progressSlider)
 
-        let iconRow = UIStackView(arrangedSubviews: [repeatButton, geniusButton, shuffleButton])
+        // iOS 5 的「其他音频控制」是五个图标：重复 / 喜欢 / Genius / 评论 / 随机。
+        let iconRow = UIStackView(arrangedSubviews: [
+            repeatButton, pingLikeButton, geniusButton, pingCommentButton, shuffleButton
+        ])
         iconRow.axis = .horizontal
         iconRow.distribution = .equalCentering
         iconRow.translatesAutoresizingMaskIntoConstraints = false
@@ -241,8 +248,8 @@ final class NowPlayingViewController: SkeuoViewController {
             progressSlider.heightAnchor.constraint(equalToConstant: 30),
 
             iconRow.topAnchor.constraint(equalTo: elapsedLabel.bottomAnchor, constant: 4),
-            iconRow.leadingAnchor.constraint(equalTo: morePanel.leadingAnchor, constant: 62),
-            iconRow.trailingAnchor.constraint(equalTo: morePanel.trailingAnchor, constant: -62),
+            iconRow.leadingAnchor.constraint(equalTo: morePanel.leadingAnchor, constant: 34),
+            iconRow.trailingAnchor.constraint(equalTo: morePanel.trailingAnchor, constant: -34),
             iconRow.heightAnchor.constraint(equalToConstant: 32),
 
             artworkArea.topAnchor.constraint(equalTo: navBar.bottomAnchor),
@@ -251,7 +258,7 @@ final class NowPlayingViewController: SkeuoViewController {
             artworkArea.bottomAnchor.constraint(equalTo: controlBand.topAnchor),
 
             artworkView.centerXAnchor.constraint(equalTo: artworkArea.centerXAnchor),
-            artworkView.centerYAnchor.constraint(equalTo: artworkArea.centerYAnchor),
+            artworkView.topAnchor.constraint(equalTo: artworkArea.topAnchor),
 
             messageLabel.centerXAnchor.constraint(equalTo: artworkView.centerXAnchor),
             messageLabel.centerYAnchor.constraint(equalTo: artworkView.centerYAnchor),
