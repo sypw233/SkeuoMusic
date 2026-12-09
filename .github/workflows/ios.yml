@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -122,12 +122,11 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # 构建日志与真实界面截图回传到 ci-report 分支，方便不开浏览器也能核对编译结果与界面。
-      - name: Publish report to ci-report branch
+      # 构建日志与真实界面截图打成 artifact，方便不开浏览器也能核对编译结果与界面。
+      - name: Collect report
         if: always()
         run: |
-          set -e
-          REPORT=/tmp/ci-report
+          REPORT=build/report
           rm -rf "$REPORT"
           mkdir -p "$REPORT/shots"
 
@@ -139,29 +138,35 @@ jobs:
             echo "test=${{ steps.test.outcome }}"
             echo "archive=${{ steps.archive.outcome }}"
             echo "package=${{ steps.package.outcome }}"
+            echo "xcode=$(xcodebuild -version | head -1)"
+            echo "sdk=$(xcodebuild -showsdks | grep -o 'iphoneos[0-9][0-9.]*' | sort -V | tail -1)"
           } > "$REPORT/status.txt"
 
           for log in build-test.log build-archive.log; do
             if [ -f "$log" ]; then
-              grep -E "error:|warning:.*(deprecat|unused)|Testing failed|TEST FAILED|BUILD FAILED|\\*\\* " "$log" | head -120 > "$REPORT/$(basename "$log" .log)-errors.txt" || true
-              tail -c 40000 "$log" > "$REPORT/$(basename "$log" .log)-tail.log"
+              grep -E "error:|warning:.*(deprecat|unused)|Testing failed|TEST FAILED|BUILD FAILED|\\*\\* " "$log" | head -200 > "$REPORT/$(basename "$log" .log)-errors.txt" || true
+              cp "$log" "$REPORT/"
             fi
           done
 
-          if [ -n "${{ steps.sim.outputs.udid }}" ]; then
-            SHOTS=$(find "$HOME/Library/Developer/CoreSimulator/Devices/${{ steps.sim.outputs.udid }}/data/Containers/Data/Application" \
+          UDID="${{ steps.sim.outputs.udid }}"
+          if [ -n "$UDID" ]; then
+            SHOTS=$(find "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Containers/Data/Application" \
               -maxdepth 3 -type d -name shots 2>/dev/null | head -1 || true)
             if [ -n "$SHOTS" ]; then
               cp "$SHOTS"/*.png "$REPORT/shots/" 2>/dev/null || true
             fi
           fi
           ls -1 "$REPORT/shots" > "$REPORT/shots-list.txt" 2>/dev/null || true
+          cat "$REPORT/status.txt"
+          echo "--- shots ---"
+          cat "$REPORT/shots-list.txt"
 
-          cd "$REPORT"
-          git init -q
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -q --orphan ci-report
-          git add -A
-          git commit -q -m "ci report for $GITHUB_SHA (${{ job.status }})"
-          git push -q --force "https://x-access-token:$GITHUB_TOKEN@github.com/$GITHUB_REPOSITORY.git" ci-report
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SkeuoMusic-report
+          path: build/report
+          if-no-files-found: warn
+          retention-days: 14
