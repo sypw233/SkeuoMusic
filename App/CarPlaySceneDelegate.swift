@@ -18,22 +18,13 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let engine = AppEnvironment.shared.engine
         let tracks = AppEnvironment.shared.library.tracks
 
-        let items: [CPListItem] = tracks.prefix(60).map { track in
-            let item = CPListItem(text: track.title, detailText: track.artist)
-            item.handler = { [weak self] _, completion in
-                Task { @MainActor in
-                    let index = tracks.firstIndex(of: track) ?? 0
-                    await engine.setQueue(tracks, startAt: index)
-                    engine.play()
-                    self?.showNowPlaying()
-                    completion()
-                }
+        let template = CarPlayContent.listTemplate(tracks: tracks) { [weak self] index in
+            Task { @MainActor in
+                await engine.setQueue(tracks, startAt: index)
+                engine.play()
+                self?.showNowPlaying()
             }
-            return item
         }
-
-        let section = CPListSection(items: items)
-        let template = CPListTemplate(title: "音乐", sections: [section])
         interfaceController.setRootTemplate(template, animated: false, completion: nil)
     }
 

@@ -12,6 +12,23 @@ enum SkeuoTheme {
         static let navBarHighlight = UIColor.white.withAlphaComponent(0.28)
         static let navBarShadow = UIColor.black.withAlphaComponent(0.7)
 
+        // iOS 5 导航栏的亮面渐变：按官方手册截图实测，上半灰 → 一道高光分界 → 下半近黑。
+        static let navBarGradient: [UIColor] = [
+            UIColor(hex: 0x565656), UIColor(hex: 0x262626), UIColor(hex: 0x0C0C0C), UIColor(hex: 0x000000)
+        ]
+        static let navBarGradientLocations: [NSNumber] = [0, 0.42, 0.48, 1]
+
+        // 控制带同样是一半亮一半暗的亮面渐变（实测 #555555 → #3C3C3C → #2D2D2D → #161616）。
+        static let controlBandGradient: [UIColor] = [
+            UIColor(hex: 0x555555), UIColor(hex: 0x3C3C3C), UIColor(hex: 0x2D2D2D), UIColor(hex: 0x161616)
+        ]
+        static let controlBandGradientLocations: [NSNumber] = [0, 0.45, 0.52, 1]
+
+        // 「其他音频控制」面板是盖在封面上的半透明深色蒙层，封面在后面隐约可见。
+        static let morePanelGradient: [UIColor] = [
+            UIColor(hex: 0x1B2A3A, alpha: 0.84), UIColor(hex: 0x0A1016, alpha: 0.88)
+        ]
+
         // 导航栏上的圆角按钮
         static let navButtonTop = UIColor(hex: 0x6E6E6E)
         static let navButtonBottom = UIColor(hex: 0x2C2C2C)
@@ -78,6 +95,8 @@ enum SkeuoTheme {
 
     enum Metrics {
         /// 列表类页面导航栏高度（v4 列表设计稿实测 39 点）。
+        /// 假状态栏高度（iOS 5 真机 20 点），紧贴在导航栏上方。
+        static let statusBarHeight: CGFloat = 20
         static let navBarHeight: CGFloat = 44
         /// 播放页与曲目列表页导航栏高度（v4 更多控制设计稿实测 54 点）。
         static let playerNavBarHeight: CGFloat = 44
@@ -92,9 +111,9 @@ enum SkeuoTheme {
         static let navIconSize: CGFloat = 20
         static let tabIconSize: CGFloat = 30
         static let minTouchTarget: CGFloat = 44
-        static let controlBandHeight: CGFloat = 54
+        static let controlBandHeight: CGFloat = 46
         static let volumeAreaHeight: CGFloat = 44
-        static let morePanelHeight: CGFloat = 88
+        static let morePanelHeight: CGFloat = 78
         static let ratingBarHeight: CGFloat = 44
         static let artworkThumbnailSize: CGFloat = 32
         /// 主页底部常驻的播放状态条高度。

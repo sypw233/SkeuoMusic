@@ -8,6 +8,7 @@ final class StreamListViewController: SkeuoTablePageViewController {
     private let engine: PlayerEngine
     private var tracks: [Track] = []
     private let emptyLabel = UILabel()
+    private var emptyActions: UIStackView?
 
     init(source: StreamSource, engine: PlayerEngine) {
         self.source = source
@@ -30,18 +31,37 @@ final class StreamListViewController: SkeuoTablePageViewController {
         tableView.dataSource = self
         tableView.delegate = self
 
-        emptyLabel.text = "还没有流媒体\n点右上角「添加」填入音频直链"
+        emptyLabel.text = "还没有流媒体\n点右上角「添加」填入音频直链或 M3U 播放列表"
         emptyLabel.font = SkeuoTheme.Font.rowDetail()
         emptyLabel.textColor = SkeuoTheme.Color.textSecondary
         emptyLabel.textAlignment = .center
         emptyLabel.numberOfLines = 0
         emptyLabel.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(emptyLabel)
+        let stationsButton = SkeuoButton(title: "添加示例电台")
+        stationsButton.accessibilityIdentifier = "stream-add-stations"
+        stationsButton.addTarget(self, action: #selector(handleAddStations), for: .touchUpInside)
+
+        let pasteButton = SkeuoButton(title: "从剪贴板粘贴")
+        pasteButton.accessibilityIdentifier = "stream-paste"
+        pasteButton.addTarget(self, action: #selector(handlePaste), for: .touchUpInside)
+
+        let actions = UIStackView(arrangedSubviews: [stationsButton, pasteButton])
+        actions.axis = .horizontal
+        actions.spacing = 12
+        actions.distribution = .equalCentering
+        actions.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(actions)
+        emptyActions = actions
+
         NSLayoutConstraint.activate([
             emptyLabel.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
-            emptyLabel.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+            emptyLabel.centerYAnchor.constraint(equalTo: contentView.centerYAnchor, constant: -30),
             emptyLabel.leadingAnchor.constraint(greaterThanOrEqualTo: contentView.leadingAnchor, constant: 24),
-            emptyLabel.trailingAnchor.constraint(lessThanOrEqualTo: contentView.trailingAnchor, constant: -24)
+            emptyLabel.trailingAnchor.constraint(lessThanOrEqualTo: contentView.trailingAnchor, constant: -24),
+
+            actions.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
+            actions.topAnchor.constraint(equalTo: emptyLabel.bottomAnchor, constant: 18)
         ])
 
         reload()
@@ -52,6 +72,7 @@ final class StreamListViewController: SkeuoTablePageViewController {
             guard let self else { return }
             self.tracks = (try? await self.source.fetchTracks()) ?? []
             self.emptyLabel.isHidden = !self.tracks.isEmpty
+            self.emptyActions?.isHidden = !self.tracks.isEmpty
             self.tableView.reloadData()
         }
     }
@@ -80,7 +101,43 @@ final class StreamListViewController: SkeuoTablePageViewController {
         present(alert, animated: true)
     }
 
+    @objc private func handleAddStations() {
+        let added = source.addBuiltInStations()
+        reload()
+        presentMessage(title: "已添加示例电台", message: "新增 \(added) 个公开电台，点一下就能播。")
+    }
+
+    @objc private func handlePaste() {
+        guard let text = UIPasteboard.general.string?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !text.isEmpty else {
+            presentMessage(title: "剪贴板是空的", message: "先复制一条音频直链或 M3U 播放列表地址。")
+            return
+        }
+        add(title: "", url: text)
+    }
+
+    private func presentMessage(title: String, message: String) {
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "好", style: .default))
+        present(alert, animated: true)
+    }
+
     private func add(title: String, url: String) {
+        // 播放列表地址：拉下来解析，把里面的条目全部加进来。
+        if StreamSource.looksLikePlaylist(url), let playlistURL = URL(string: url.trimmingCharacters(in: .whitespacesAndNewlines)) {
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                do {
+                    let added = try await self.source.importPlaylist(from: playlistURL)
+                    self.reload()
+                    self.presentMessage(title: "播放列表已导入", message: "新增 \(added) 条。")
+                } catch {
+                    self.presentMessage(title: "导入失败", message: "拉取播放列表时出错：\(error.localizedDescription)")
+                }
+            }
+            return
+        }
+
         guard source.add(title: title, url: url) else {
             let alert = UIAlertController(
                 title: "地址无效",

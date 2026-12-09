@@ -17,12 +17,12 @@ final class NowPlayingViewController: SkeuoViewController {
         barHeight: SkeuoTheme.Metrics.playerNavBarHeight
     )
     private let morePanel = SkeuoGradientView(
-        colors: [SkeuoTheme.Color.morePanelTop, SkeuoTheme.Color.morePanelBottom]
+        colors: SkeuoTheme.Color.morePanelGradient
     )
     private let indexLabel = UILabel()
     private let elapsedLabel = UILabel()
     private let remainingLabel = UILabel()
-    private let progressSlider = SkeuoSlider(trackHeight: 9, thumbSize: 23)
+    private let progressSlider = SkeuoSlider(trackHeight: 8, thumbSize: 17)
     private let repeatButton = SkeuoButton(icon: .repeatAll, style: .plain, iconSize: 22)
     private let geniusButton = SkeuoButton(icon: .genius, style: .plain, iconSize: 30)
     private let shuffleButton = SkeuoButton(icon: .shuffle, style: .plain, iconSize: 24)
@@ -30,12 +30,15 @@ final class NowPlayingViewController: SkeuoViewController {
     private let artworkView = UIImageView()
     private let messageLabel = UILabel()
     private let controlBand = SkeuoGradientView(
-        colors: [SkeuoTheme.Color.controlBandTop, SkeuoTheme.Color.controlBandBottom]
+        colors: SkeuoTheme.Color.controlBandGradient,
+        locations: SkeuoTheme.Color.controlBandGradientLocations
     )
+    /// 导航栏与控制带之间的封面区：封面按 iOS 5 的做法取正方形并居中。
+    private let artworkArea = UIView()
     private let bandHighlight = UIView()
-    private let previousButton = SkeuoButton(icon: .previous, style: .plain, iconSize: 32)
-    private let playPauseButton = SkeuoButton(icon: .play, style: .plain, iconSize: 34)
-    private let nextButton = SkeuoButton(icon: .next, style: .plain, iconSize: 32)
+    private let previousButton = SkeuoButton(icon: .previous, style: .plain, iconSize: 20)
+    private let playPauseButton = SkeuoButton(icon: .play, style: .plain, iconSize: 24)
+    private let nextButton = SkeuoButton(icon: .next, style: .plain, iconSize: 20)
     private let airplayButton = SkeuoButton(icon: .airplay, style: .plain, iconSize: 30)
     private let routePicker = AVRoutePickerView()
     private let volumeArea = UIView()
@@ -99,17 +102,10 @@ final class NowPlayingViewController: SkeuoViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
 
-        let panelHeight = showsMoreControls ? SkeuoTheme.Metrics.morePanelHeight : 0
-        let reserve: CGFloat = 10 + 38 + view.safeAreaInsets.bottom + 8
-        let available = view.bounds.height
-            - view.safeAreaInsets.top
-            - SkeuoTheme.Metrics.playerNavBarHeight
-            - panelHeight
-            - SkeuoTheme.Metrics.controlBandHeight
-            - reserve
-        // 定稿设计稿里封面是通宽的：宽度铺满屏幕，高度占满导航栏与控制带之间的空间。
-        artworkWidthConstraint?.constant = view.bounds.width
-        artworkHeightConstraint?.constant = max(120, available)
+        // iOS 5 的封面是正方形：宽度铺满屏幕，高度与宽度相等，在封面区里垂直居中。
+        let side = max(120, min(view.bounds.width, artworkArea.bounds.height))
+        artworkWidthConstraint?.constant = side
+        artworkHeightConstraint?.constant = side
     }
 
     // MARK: - 布局
@@ -117,11 +113,6 @@ final class NowPlayingViewController: SkeuoViewController {
     private func setupLayout() {
         navBar.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(navBar)
-
-        morePanel.translatesAutoresizingMaskIntoConstraints = false
-        morePanel.isHidden = true
-        morePanel.clipsToBounds = true
-        view.addSubview(morePanel)
 
         indexLabel.font = SkeuoTheme.Font.indexLabel()
         indexLabel.textColor = SkeuoTheme.Color.textOnDark
@@ -149,6 +140,9 @@ final class NowPlayingViewController: SkeuoViewController {
         iconRow.translatesAutoresizingMaskIntoConstraints = false
         morePanel.addSubview(iconRow)
 
+        artworkArea.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(artworkArea)
+
         artworkView.contentMode = .scaleAspectFill
         artworkView.clipsToBounds = true
         artworkView.isUserInteractionEnabled = true
@@ -157,7 +151,7 @@ final class NowPlayingViewController: SkeuoViewController {
         artworkView.accessibilityLabel = "专辑封面"
         artworkView.accessibilityTraits = .button
         artworkView.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(artworkView)
+        artworkArea.addSubview(artworkView)
 
         messageLabel.font = SkeuoTheme.Font.rowDetail()
         messageLabel.textColor = SkeuoTheme.Color.textOnDarkSecondary
@@ -166,6 +160,12 @@ final class NowPlayingViewController: SkeuoViewController {
         messageLabel.isHidden = true
         messageLabel.translatesAutoresizingMaskIntoConstraints = false
         artworkView.addSubview(messageLabel)
+
+        // 「其他音频控制」面板盖在封面之上，封面在蒙层后面隐约可见。
+        morePanel.translatesAutoresizingMaskIntoConstraints = false
+        morePanel.isHidden = true
+        morePanel.clipsToBounds = true
+        view.addSubview(morePanel)
 
         controlBand.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(controlBand)
@@ -198,15 +198,6 @@ final class NowPlayingViewController: SkeuoViewController {
         volumeSlider.translatesAutoresizingMaskIntoConstraints = false
         volumeArea.addSubview(volumeSlider)
 
-        // 音量条两端的喇叭图标：iOS 5 的音量条就是小喇叭 + 滑块 + 大喇叭。
-        for (icon, size) in [(volumeMinIcon, CGFloat(14)), (volumeMaxIcon, CGFloat(20))] {
-            icon.image = SkeuoIcon.image(.speaker, size: size)
-            icon.tintColor = SkeuoTheme.Color.textOnDarkSecondary
-            icon.contentMode = .scaleAspectFit
-            icon.translatesAutoresizingMaskIntoConstraints = false
-            volumeArea.addSubview(icon)
-        }
-
         let panelHeight = morePanel.heightAnchor.constraint(equalToConstant: 0)
         panelHeight.isActive = true
         morePanelHeightConstraint = panelHeight
@@ -225,7 +216,7 @@ final class NowPlayingViewController: SkeuoViewController {
             navBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             navBar.bottomAnchor.constraint(
                 equalTo: view.safeAreaLayoutGuide.topAnchor,
-                constant: SkeuoTheme.Metrics.playerNavBarHeight
+                constant: SkeuoTheme.Metrics.statusBarHeight + SkeuoTheme.Metrics.playerNavBarHeight
             ),
 
             morePanel.topAnchor.constraint(equalTo: navBar.bottomAnchor),
@@ -253,15 +244,20 @@ final class NowPlayingViewController: SkeuoViewController {
             iconRow.trailingAnchor.constraint(equalTo: morePanel.trailingAnchor, constant: -62),
             iconRow.heightAnchor.constraint(equalToConstant: 32),
 
-            artworkView.topAnchor.constraint(equalTo: morePanel.bottomAnchor),
-            artworkView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            artworkArea.topAnchor.constraint(equalTo: navBar.bottomAnchor),
+            artworkArea.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            artworkArea.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            artworkArea.bottomAnchor.constraint(equalTo: controlBand.topAnchor),
+
+            artworkView.centerXAnchor.constraint(equalTo: artworkArea.centerXAnchor),
+            artworkView.centerYAnchor.constraint(equalTo: artworkArea.centerYAnchor),
 
             messageLabel.centerXAnchor.constraint(equalTo: artworkView.centerXAnchor),
             messageLabel.centerYAnchor.constraint(equalTo: artworkView.centerYAnchor),
             messageLabel.leadingAnchor.constraint(equalTo: artworkView.leadingAnchor, constant: 24),
             messageLabel.trailingAnchor.constraint(equalTo: artworkView.trailingAnchor, constant: -24),
 
-            controlBand.topAnchor.constraint(equalTo: artworkView.bottomAnchor),
+            controlBand.topAnchor.constraint(equalTo: artworkArea.bottomAnchor),
             controlBand.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             controlBand.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             controlBand.heightAnchor.constraint(equalToConstant: SkeuoTheme.Metrics.controlBandHeight),
@@ -290,20 +286,10 @@ final class NowPlayingViewController: SkeuoViewController {
             volumeArea.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             volumeArea.bottomAnchor.constraint(equalTo: view.bottomAnchor),
 
-            volumeSlider.topAnchor.constraint(equalTo: volumeArea.topAnchor, constant: 10),
-            volumeMinIcon.leadingAnchor.constraint(equalTo: volumeArea.leadingAnchor, constant: 26),
-            volumeMinIcon.centerYAnchor.constraint(equalTo: volumeSlider.centerYAnchor),
-            volumeMinIcon.widthAnchor.constraint(equalToConstant: 18),
-            volumeMinIcon.heightAnchor.constraint(equalToConstant: 18),
-
-            volumeMaxIcon.trailingAnchor.constraint(equalTo: volumeArea.trailingAnchor, constant: -26),
-            volumeMaxIcon.centerYAnchor.constraint(equalTo: volumeSlider.centerYAnchor),
-            volumeMaxIcon.widthAnchor.constraint(equalToConstant: 26),
-            volumeMaxIcon.heightAnchor.constraint(equalToConstant: 26),
-
-            volumeSlider.leadingAnchor.constraint(equalTo: volumeMinIcon.trailingAnchor, constant: 10),
-            volumeSlider.trailingAnchor.constraint(equalTo: volumeMaxIcon.leadingAnchor, constant: -10),
-            volumeSlider.heightAnchor.constraint(equalToConstant: 38)
+            volumeSlider.topAnchor.constraint(equalTo: volumeArea.topAnchor, constant: 12),
+            volumeSlider.leadingAnchor.constraint(equalTo: volumeArea.leadingAnchor, constant: 30),
+            volumeSlider.trailingAnchor.constraint(equalTo: volumeArea.trailingAnchor, constant: -30),
+            volumeSlider.heightAnchor.constraint(equalToConstant: 30)
         ])
     }
 
@@ -311,6 +297,11 @@ final class NowPlayingViewController: SkeuoViewController {
 
     private func setupActions() {
         artworkView.addGestureRecognizer(
+            UITapGestureRecognizer(target: self, action: #selector(handleArtworkTap))
+        )
+
+        // 面板盖住封面上半部分后，点面板本身也能收回（iOS 5 里点屏幕任意位置都会切换）。
+        morePanel.addGestureRecognizer(
             UITapGestureRecognizer(target: self, action: #selector(handleArtworkTap))
         )
 

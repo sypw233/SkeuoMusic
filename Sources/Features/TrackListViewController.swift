@@ -88,7 +88,7 @@ final class TrackListViewController: SkeuoViewController {
             navBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             navBar.bottomAnchor.constraint(
                 equalTo: view.safeAreaLayoutGuide.topAnchor,
-                constant: SkeuoTheme.Metrics.playerNavBarHeight
+                constant: SkeuoTheme.Metrics.statusBarHeight + SkeuoTheme.Metrics.playerNavBarHeight
             ),
 
             ratingBar.topAnchor.constraint(equalTo: navBar.bottomAnchor),

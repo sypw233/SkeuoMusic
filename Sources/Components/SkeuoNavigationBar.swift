@@ -8,9 +8,14 @@ final class SkeuoNavigationBar: UIView {
     var onAction: (() -> Void)?
     var onSecondaryAction: (() -> Void)?
 
-    private let background = SkeuoGradientView(
-        colors: [SkeuoTheme.Color.navBarTop, SkeuoTheme.Color.navBarBottom]
+    /// 状态栏与灵动岛区域：纯黑。
+    private let background = SkeuoGradientView(colors: [.black, .black])
+    /// 44 点内容区：iOS 5 的亮面渐变。
+    private let barGradient = SkeuoGradientView(
+        colors: SkeuoTheme.Color.navBarGradient,
+        locations: SkeuoTheme.Color.navBarGradientLocations
     )
+    private let statusBar = SkeuoStatusBar()
     private let topHighlight = UIView()
     private let bottomShadow = UIView()
     private let barArea = UIView()
@@ -120,6 +125,12 @@ final class SkeuoNavigationBar: UIView {
         background.translatesAutoresizingMaskIntoConstraints = false
         addSubview(background)
 
+        barGradient.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(barGradient)
+
+        statusBar.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(statusBar)
+
         topHighlight.backgroundColor = SkeuoTheme.Color.navBarHighlight
         topHighlight.translatesAutoresizingMaskIntoConstraints = false
         addSubview(topHighlight)
@@ -197,8 +208,18 @@ final class SkeuoNavigationBar: UIView {
             background.trailingAnchor.constraint(equalTo: trailingAnchor),
             background.bottomAnchor.constraint(equalTo: bottomAnchor),
 
-            // 高光线贴着屏幕最顶端，而不是压在按钮上沿（之前看起来像按钮头顶多了一条横线）。
-            topHighlight.topAnchor.constraint(equalTo: topAnchor),
+            barGradient.topAnchor.constraint(equalTo: barArea.topAnchor),
+            barGradient.leadingAnchor.constraint(equalTo: barArea.leadingAnchor),
+            barGradient.trailingAnchor.constraint(equalTo: barArea.trailingAnchor),
+            barGradient.bottomAnchor.constraint(equalTo: barArea.bottomAnchor),
+
+            statusBar.leadingAnchor.constraint(equalTo: leadingAnchor),
+            statusBar.trailingAnchor.constraint(equalTo: trailingAnchor),
+            statusBar.bottomAnchor.constraint(equalTo: barArea.topAnchor),
+            statusBar.heightAnchor.constraint(equalToConstant: SkeuoTheme.Metrics.statusBarHeight),
+
+            // 高光线压在 44 点内容区的上沿，也就是 2011 年导航栏顶端那条亮边。
+            topHighlight.topAnchor.constraint(equalTo: barArea.topAnchor),
             topHighlight.leadingAnchor.constraint(equalTo: leadingAnchor),
             topHighlight.trailingAnchor.constraint(equalTo: trailingAnchor),
             topHighlight.heightAnchor.constraint(equalToConstant: 1),
