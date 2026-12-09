@@ -69,6 +69,7 @@ enum SkeuoTheme {
         static let textSecondary = UIColor(hex: 0x6B6B6B)
         static let textOnDark = UIColor.white
         static let textOnDarkSecondary = UIColor(white: 1, alpha: 0.62)
+        static let lyricsDim = UIColor(white: 1, alpha: 0.42)
         // 设计稿实测正在播放行的蓝色标题 #00389E
         static let playingBlue = UIColor(hex: 0x00389E)
         static let activeBlue = UIColor(hex: 0x4AA3FF)
@@ -124,6 +125,8 @@ enum SkeuoTheme {
         static func gridTitle() -> UIFont { named("Helvetica-Bold", size: 15, fallback: .bold) }
         static func gridDetail() -> UIFont { named("Helvetica", size: 15, fallback: .regular) }
         static func sectionHeader() -> UIFont { named("Helvetica-Bold", size: 15, fallback: .bold) }
+        static func lyricsLine() -> UIFont { named("Helvetica", size: 18, fallback: .regular) }
+        static func lyricsCurrent() -> UIFont { named("Helvetica-Bold", size: 23, fallback: .bold) }
 
         private static func named(_ name: String, size: CGFloat, fallback: UIFont.Weight) -> UIFont {
             UIFont(name: name, size: size) ?? .systemFont(ofSize: size, weight: fallback)

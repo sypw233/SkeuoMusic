@@ -103,9 +103,10 @@ final class ScreenshotTests: XCTestCase {
         guard app.buttons["曲目列表"].waitForExistence(timeout: 10) else { return }
         settle()
 
-        // 封面上向左轻扫 → 歌词页
+        // 封面上向左轻扫 → 歌词页。先播几秒，让高亮落在中间某一行。
         let artwork = app.descendants(matching: .any).matching(identifier: "artwork").firstMatch
         if artwork.exists {
+            Thread.sleep(forTimeInterval: 6)
             artwork.swipeLeft()
             settle()
             capture("03b-lyrics", app: app)
@@ -147,6 +148,68 @@ final class ScreenshotTests: XCTestCase {
             settle()
             capture("10-streams", app: app)
         }
+    }
+
+    /// 流媒体与均衡器的功能走查：真的添加一条直链并确认它进了列表，再选中一个均衡器预设。
+    func testStreamAndEqualizer() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-seed"]
+        app.launch()
+        dismissSystemAlerts(app)
+
+        guard app.cells.firstMatch.waitForExistence(timeout: 20) else { return }
+        let moreTab = tab(app, "更多")
+        guard waitUntilHittable(moreTab, timeout: 10) else { return }
+        moreTab.tap()
+        settle()
+
+        // 流媒体：添加一条直链
+        let streamRow = app.staticTexts["流媒体"].firstMatch
+        guard streamRow.exists, streamRow.isHittable else { return }
+        streamRow.tap()
+        settle()
+
+        let addButton = app.buttons["添加"].firstMatch
+        XCTAssertTrue(addButton.waitForExistence(timeout: 10), "找不到添加按钮")
+        addButton.tap()
+
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 10), "没有弹出添加对话框")
+        let fields = alert.textFields
+        XCTAssertTrue(fields.element(boundBy: 1).waitForExistence(timeout: 5), "对话框里没有地址输入框")
+        fields.element(boundBy: 0).tap()
+        fields.element(boundBy: 0).typeText("Demo Radio")
+        fields.element(boundBy: 1).tap()
+        fields.element(boundBy: 1).typeText("https://example.com/demo.mp3")
+        alert.buttons["添加"].tap()
+        settle()
+
+        let added = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS[c] %@", "Demo Radio"))
+            .firstMatch
+        XCTAssertTrue(
+            added.waitForExistence(timeout: 10),
+            "添加后列表里没有出现新条目\n\(app.debugDescription)"
+        )
+        capture("10b-streams-added", app: app)
+
+        // 返回 → 均衡器：选中「摇滚」并确认打勾
+        let back = app.buttons["返回"].firstMatch
+        guard back.exists, back.isHittable else { return }
+        back.tap()
+        settle()
+
+        let eqRow = app.staticTexts["均衡器"].firstMatch
+        guard eqRow.exists, eqRow.isHittable else { return }
+        eqRow.tap()
+        settle()
+
+        let rock = app.descendants(matching: .any).matching(identifier: "eq-摇滚").firstMatch
+        XCTAssertTrue(rock.waitForExistence(timeout: 10), "均衡器里没有「摇滚」预设")
+        rock.tap()
+        settle()
+        XCTAssertEqual(rock.value as? String, "已选中", "选中「摇滚」后没有打勾")
+        capture("09b-equalizer-selected", app: app)
     }
 
     /// 性能实测一：冷启动耗时。数值会出现在 CI 的测试日志里。

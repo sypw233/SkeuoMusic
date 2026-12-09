@@ -19,6 +19,8 @@ final class LyricsViewController: SkeuoViewController {
     private var labels: [UILabel] = []
     private var lines: [LyricsLine] = []
     private var currentIndex: Int?
+    private var lastElapsed: TimeInterval = 0
+    private var stackTop: NSLayoutConstraint?
     private var eventTask: Task<Void, Never>?
     private var loadTask: Task<Void, Never>?
 
@@ -62,6 +64,9 @@ final class LyricsViewController: SkeuoViewController {
         emptyLabel.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(emptyLabel)
 
+        let top = stack.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor, constant: 24)
+        stackTop = top
+
         NSLayoutConstraint.activate([
             navBar.topAnchor.constraint(equalTo: view.topAnchor),
             navBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
@@ -76,7 +81,7 @@ final class LyricsViewController: SkeuoViewController {
             scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
 
-            stack.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor, constant: 24),
+            top,
             stack.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor, constant: -24),
             stack.leadingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.leadingAnchor, constant: 20),
             stack.trailingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.trailingAnchor, constant: -20),
@@ -127,13 +132,25 @@ final class LyricsViewController: SkeuoViewController {
         for line in loaded {
             let label = UILabel()
             label.text = line.text
-            label.font = SkeuoTheme.Font.rowTitle()
-            label.textColor = SkeuoTheme.Color.textOnDarkSecondary
+            label.font = SkeuoTheme.Font.lyricsLine()
+            label.textColor = SkeuoTheme.Color.lyricsDim
             label.textAlignment = .center
             label.numberOfLines = 0
             stack.addArrangedSubview(label)
             labels.append(label)
         }
+
+        centerIfNeeded()
+        highlight(at: lastElapsed)
+    }
+
+    /// 歌词不足一屏时整体垂直居中，避免全部堆在屏幕顶部。
+    private func centerIfNeeded() {
+        view.layoutIfNeeded()
+        let visible = scrollView.bounds.height
+        let content = stack.bounds.height + 48
+        stackTop?.constant = max(24, (visible - content) / 2)
+        view.layoutIfNeeded()
     }
 
     private func bindEngine() {
@@ -142,6 +159,7 @@ final class LyricsViewController: SkeuoViewController {
             for await event in self.engine.events {
                 switch event {
                 case .progress(let elapsed, _):
+                    self.lastElapsed = elapsed
                     self.highlight(at: elapsed)
                 case .trackChanged:
                     self.refreshTitle()
@@ -165,9 +183,9 @@ final class LyricsViewController: SkeuoViewController {
         currentIndex = index
 
         for (position, label) in labels.enumerated() {
-            label.textColor = position == index
-                ? SkeuoTheme.Color.textOnDark
-                : SkeuoTheme.Color.textOnDarkSecondary
+            let isCurrent = position == index
+            label.font = isCurrent ? SkeuoTheme.Font.lyricsCurrent() : SkeuoTheme.Font.lyricsLine()
+            label.textColor = isCurrent ? SkeuoTheme.Color.textOnDark : SkeuoTheme.Color.lyricsDim
         }
 
         view.layoutIfNeeded()

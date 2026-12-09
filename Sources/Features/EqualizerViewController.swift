@@ -38,8 +38,11 @@ extension EqualizerViewController: UITableViewDataSource, UITableViewDelegate {
             for: indexPath
         ) as! SkeuoTableViewCell
         let preset = presets[indexPath.row]
+        let isSelected = preset.name == EqualizerController.shared.selectedName
         cell.configure(title: preset.name)
-        cell.accessoryType = (preset.name == EqualizerController.shared.selectedName) ? .checkmark : .none
+        cell.accessoryType = isSelected ? .checkmark : .none
+        cell.accessibilityIdentifier = "eq-\(preset.name)"
+        cell.accessibilityValue = isSelected ? "已选中" : "未选中"
         return cell
     }
 
