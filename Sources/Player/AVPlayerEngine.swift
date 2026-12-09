@@ -10,6 +10,17 @@ final class AVPlayerEngine: PlayerEngine {
 
     var currentTrack: Track? { queue.current }
 
+    var queueTracks: [Track] { queue.tracks }
+
+    var currentIndex: Int? {
+        guard let current = queue.current else { return nil }
+        return queue.tracks.firstIndex(of: current)
+    }
+
+    var shuffleEnabled: Bool { queue.shuffle }
+
+    var repeatMode: PlaybackQueue.RepeatMode { queue.repeatMode }
+
     private let continuation: AsyncStream<PlaybackEvent>.Continuation
     private let player = AVPlayer()
     private let resolver: TrackSourceResolver

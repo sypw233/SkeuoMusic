@@ -2,7 +2,7 @@ import AVFoundation
 import Foundation
 
 /// 沙盒文件来源：扫描 Documents/Music 下的音频文件，读取标签与时长。
-struct LocalFileSource: TrackSource {
+struct LocalFileSource: TrackSource, Sendable {
 
     let kind: TrackSourceKind = .localFile
     let directory: URL
@@ -10,6 +10,9 @@ struct LocalFileSource: TrackSource {
     private let supportedExtensions: Set<String> = [
         "mp3", "m4a", "aac", "wav", "aiff", "aif", "flac", "alac", "caf", "mp4"
     ]
+
+    /// 同时读取标签的文件数上限：既能并行，又不会一次打开太多文件。
+    private static let concurrentReads = 8
 
     init(directory: URL = LocalFileSource.defaultDirectory) {
         self.directory = directory
@@ -28,11 +31,27 @@ struct LocalFileSource: TrackSource {
             includingPropertiesForKeys: [.isRegularFileKey],
             options: [.skipsHiddenFiles]
         )
+        let files = urls.filter { supportedExtensions.contains($0.pathExtension.lowercased()) }
 
+        // 标签读取是 I/O 密集型，逐个读会很慢；这里用任务组并行读，最多同时 concurrentReads 个。
         var tracks: [Track] = []
-        for url in urls where supportedExtensions.contains(url.pathExtension.lowercased()) {
-            tracks.append(await makeTrack(from: url))
+        await withTaskGroup(of: Track.self) { group in
+            var next = 0
+            while next < min(Self.concurrentReads, files.count) {
+                let url = files[next]
+                group.addTask { await Self.makeTrack(from: url) }
+                next += 1
+            }
+            while let track = await group.next() {
+                tracks.append(track)
+                if next < files.count {
+                    let url = files[next]
+                    group.addTask { await Self.makeTrack(from: url) }
+                    next += 1
+                }
+            }
         }
+
         return tracks.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 
@@ -44,7 +63,7 @@ struct LocalFileSource: TrackSource {
         return PlayableAsset(url: url)
     }
 
-    private func makeTrack(from url: URL) async -> Track {
+    private static func makeTrack(from url: URL) async -> Track {
         let asset = AVURLAsset(url: url)
         var title = url.deletingPathExtension().lastPathComponent
         var artist: String?

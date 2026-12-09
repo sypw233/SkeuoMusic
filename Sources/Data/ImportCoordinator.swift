@@ -13,6 +13,7 @@ final class ImportCoordinator: NSObject, UIDocumentPickerDelegate {
         super.init()
     }
 
+    @MainActor
     func present(from viewController: UIViewController) {
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.audio], asCopy: true)
         picker.allowsMultipleSelection = true

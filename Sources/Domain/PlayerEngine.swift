@@ -21,6 +21,12 @@ protocol PlayerEngine: AnyObject {
     var state: PlaybackState { get }
     var currentTrack: Track? { get }
 
+    /// 当前队列里的全部曲目，以及当前曲目在队列中的位置（界面用于“第 n 首，共 m 首”）。
+    var queueTracks: [Track] { get }
+    var currentIndex: Int? { get }
+    var shuffleEnabled: Bool { get }
+    var repeatMode: PlaybackQueue.RepeatMode { get }
+
     func setQueue(_ tracks: [Track], startAt index: Int) async
     func play()
     func pause()

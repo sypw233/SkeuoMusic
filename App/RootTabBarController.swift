@@ -1,18 +1,29 @@
 import UIKit
 
 /// 根容器：自绘标签栏 + 内容区。系统标签栏与导航栏一律不用。
+/// 五个标签与 iOS 5 音乐 App 一致：播放列表 / 艺人 / 歌曲 / 专辑 / 更多，默认停在“歌曲”。
 @MainActor
-final class RootTabBarController: UIViewController {
+final class RootTabBarController: SkeuoViewController {
 
     private let environment = AppEnvironment.shared
     private let contentView = UIView()
     private let tabBar = SkeuoTabBar(items: [
-        SkeuoTabItem(title: "歌曲", icon: nil),
-        SkeuoTabItem(title: "专辑", icon: nil),
-        SkeuoTabItem(title: "更多", icon: nil)
+        SkeuoTabItem(title: "播放列表", icon: .playlist),
+        SkeuoTabItem(title: "艺人", icon: .artist),
+        SkeuoTabItem(title: "歌曲", icon: .song),
+        SkeuoTabItem(title: "专辑", icon: .album),
+        SkeuoTabItem(title: "更多", icon: .more)
     ])
     private var tabBarHeightConstraint: NSLayoutConstraint?
 
+    private lazy var playlistsViewController = PlaceholderViewController(
+        title: "播放列表",
+        message: "播放列表在后续里程碑实现。"
+    )
+    private lazy var artistsViewController = PlaceholderViewController(
+        title: "艺人",
+        message: "艺人聚合在后续里程碑实现。"
+    )
     private lazy var libraryViewController = LibraryViewController(
         store: environment.library,
         engine: environment.engine
@@ -26,16 +37,17 @@ final class RootTabBarController: UIViewController {
         message: "设置与更多功能在后续里程碑实现。"
     )
 
-    private lazy var children: [UIViewController] = [
+    private lazy var tabViewControllers: [UIViewController] = [
+        playlistsViewController,
+        artistsViewController,
         libraryViewController,
         albumsViewController,
         moreViewController
     ]
-    private var currentIndex = 0
+    private var currentIndex = 2
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = SkeuoTheme.Color.tableBackground
 
         libraryViewController.onOpenNowPlaying = { [weak self] in
             self?.presentNowPlaying()
@@ -62,7 +74,7 @@ final class RootTabBarController: UIViewController {
         tabBar.onSelect = { [weak self] index in
             self?.show(index: index)
         }
-        show(index: 0)
+        show(index: currentIndex)
     }
 
     override func viewDidLayoutSubviews() {
@@ -71,15 +83,15 @@ final class RootTabBarController: UIViewController {
     }
 
     private func show(index: Int) {
-        guard children.indices.contains(index) else { return }
+        guard tabViewControllers.indices.contains(index) else { return }
         if index == currentIndex, !contentView.subviews.isEmpty { return }
 
-        let previous = children.indices.contains(currentIndex) ? children[currentIndex] : nil
+        let previous = tabViewControllers.indices.contains(currentIndex) ? tabViewControllers[currentIndex] : nil
         previous?.willMove(toParent: nil)
         previous?.view.removeFromSuperview()
         previous?.removeFromParent()
 
-        let next = children[index]
+        let next = tabViewControllers[index]
         addChild(next)
         next.view.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(next.view)
