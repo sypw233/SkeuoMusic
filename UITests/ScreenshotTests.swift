@@ -149,14 +149,21 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
-    /// 性能实测：冷启动耗时与列表滚动/减速的帧率。数值会出现在 CI 的测试日志里。
-    func testPerformance() throws {
+    /// 性能实测一：冷启动耗时。数值会出现在 CI 的测试日志里。
+    func testLaunchPerformance() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-seed"]
 
         measure(metrics: [XCTApplicationLaunchMetric()]) {
             app.launch()
         }
+    }
+
+    /// 性能实测二：列表滚动与减速的帧率。
+    func testScrollPerformance() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-seed"]
+        app.launch()
 
         guard app.cells.firstMatch.waitForExistence(timeout: 20) else { return }
         let table = app.tables.firstMatch
