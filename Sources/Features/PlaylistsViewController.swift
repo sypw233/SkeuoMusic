@@ -4,10 +4,18 @@ import UIKit
 @MainActor
 final class PlaylistsViewController: SkeuoTablePageViewController {
 
+    /// 动作行：点了直接做事，不进二级列表。
+    private enum Action {
+        case shuffleAll
+        case genius
+    }
+
     private struct Playlist {
         let name: String
         let tracks: [Track]
-        let isAction: Bool
+        let action: Action?
+
+        var isAction: Bool { action != nil }
     }
 
     private let store: LibraryStore
@@ -75,9 +83,10 @@ final class PlaylistsViewController: SkeuoTablePageViewController {
     private func reloadPlaylists() {
         let favorites = store.tracks.filter { RatingStore.shared.rating(for: $0.id) >= 4 }
         playlists = [
-            Playlist(name: "全部歌曲", tracks: store.tracks, isAction: false),
-            Playlist(name: "喜爱歌曲", tracks: favorites, isAction: false),
-            Playlist(name: "随机播放全部歌曲", tracks: store.tracks, isAction: true)
+            Playlist(name: "全部歌曲", tracks: store.tracks, action: nil),
+            Playlist(name: "喜爱歌曲", tracks: favorites, action: nil),
+            Playlist(name: "Genius 播放列表", tracks: store.tracks, action: .genius),
+            Playlist(name: "随机播放全部歌曲", tracks: store.tracks, action: .shuffleAll)
         ]
         applyQuery(searchText)
         updateStatus()
@@ -130,7 +139,8 @@ extension PlaylistsViewController: UITableViewDataSource, UITableViewDelegate {
         tableView.deselectRow(at: indexPath, animated: true)
         let playlist = visiblePlaylists[indexPath.row]
 
-        if playlist.isAction {
+        switch playlist.action {
+        case .shuffleAll:
             guard !playlist.tracks.isEmpty else { return }
             Task { @MainActor in
                 await engine.setQueue(playlist.tracks, startAt: Int.random(in: 0..<playlist.tracks.count))
@@ -138,11 +148,22 @@ extension PlaylistsViewController: UITableViewDataSource, UITableViewDelegate {
                 engine.play()
                 presentDetail(NowPlayingViewController(engine: engine))
             }
-            return
-        }
 
-        presentDetail(
-            SongListViewController(title: playlist.name, tracks: playlist.tracks, engine: engine)
-        )
+        case .genius:
+            // 以当前曲目（没有就取第一首）为种子，从整个曲库挑一批合得来的歌。
+            guard let seed = engine.currentTrack ?? playlist.tracks.first else { return }
+            let mix = GeniusPlaylist.make(seed: seed, library: store.tracks)
+            guard mix.count > 1 else { return }
+            Task { @MainActor in
+                await engine.setQueue(mix, startAt: 0)
+                engine.play()
+                presentDetail(TrackListViewController(engine: engine, title: "Genius 播放列表"))
+            }
+
+        case nil:
+            presentDetail(
+                SongListViewController(title: playlist.name, tracks: playlist.tracks, engine: engine)
+            )
+        }
     }
 }
