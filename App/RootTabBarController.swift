@@ -112,6 +112,7 @@ final class RootTabBarController: SkeuoViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         tabBarHeightConstraint?.constant = SkeuoTheme.Metrics.tabBarHeight + view.safeAreaInsets.bottom
+        PerfProbe.shared.mark("root-layout")
     }
 
     /// 播放状态常驻主页底部：有正在播放的曲目就显示迷你播放条，没有就收起。
@@ -231,11 +232,6 @@ final class RootTabBarController: SkeuoViewController {
         let container = SkeuoNavigationContainer(rootViewController: nowPlaying)
         container.modalPresentationStyle = .fullScreen
         present(container, animated: true)
-    }
-
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        PerfProbe.shared.mark("root-layout")
     }
 
     override func viewDidAppear(_ animated: Bool) {
