@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 /// 界面走查：在模拟器里把主要页面各拍一张，CI 会把截图打成 artifact，用来和设计稿逐张比对。
 /// 启动时带 `--demo-seed`，应用会注入演示曲目，页面才有内容可拍。
@@ -382,7 +383,7 @@ final class ScreenshotTests: XCTestCase {
     /// iPad 布局走查：左侧资料库栏 + 右侧内容 + 底部迷你播放条。
     /// 在 iPhone 目标上直接跳过，这样默认流水线不用多花时间。
     func testCapturePadLayout() throws {
-        try XCTSkipUnless(XCUIDevice.shared.userInterfaceIdiom == .pad, "只在 iPad 目标上跑")
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "只在 iPad 目标上跑")
 
         let app = XCUIApplication()
         app.launchArguments = ["--demo-seed"]

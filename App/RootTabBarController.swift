@@ -174,6 +174,20 @@ final class RootTabBarController: SkeuoViewController {
         let engine = environment.engine
         let track = engine.currentTrack
         miniPlayer.configure(track: track, isPlaying: engine.state == .playing)
+
+        // 封面每次换歌都要重取，不能因为高度没变就跳过。
+        miniPlayerArtworkTask?.cancel()
+        if let track {
+            miniPlayerArtworkTask = Task { @MainActor [weak self] in
+                let image = await ArtworkProvider.shared.artwork(for: track)
+                guard !Task.isCancelled else { return }
+                self?.miniPlayer.setArtwork(image)
+            }
+        } else {
+            miniPlayer.setArtwork(nil)
+        }
+
+        // 出现/消失带动画；高度没变就什么都不做。
         let target = track == nil ? 0 : SkeuoTheme.Metrics.miniPlayerHeight
         guard miniPlayerHeightConstraint?.constant != target else { return }
         miniPlayerHeightConstraint?.constant = target
@@ -183,14 +197,6 @@ final class RootTabBarController: SkeuoViewController {
             self.view.layoutIfNeeded()
         } completion: { _ in
             self.miniPlayer.isHidden = (track == nil)
-        }
-
-        miniPlayerArtworkTask?.cancel()
-        guard let track else { return }
-        miniPlayerArtworkTask = Task { @MainActor [weak self] in
-            let image = await ArtworkProvider.shared.artwork(for: track)
-            guard !Task.isCancelled else { return }
-            self?.miniPlayer.setArtwork(image)
         }
     }
 
@@ -217,8 +223,18 @@ final class RootTabBarController: SkeuoViewController {
                     controller.view.bottomAnchor.constraint(equalTo: contentView.bottomAnchor)
                 ])
                 controller.didMove(toParent: self)
+                controller.view.isHidden = (position != index)
+                // 第一次进来：只有可见的那一页随父控制器走出现回调，隐藏页不触发。
+                continue
             }
-            controller.view.isHidden = (position != index)
+
+            // 之后切换：只改 isHidden 不会触发 viewWillAppear/viewDidDisappear，
+            // 而这几页都靠 viewWillAppear 重新取数据，所以这里显式补上出现/消失回调。
+            let shouldShow = (position == index)
+            guard controller.view.isHidden == shouldShow else { continue }
+            controller.beginAppearanceTransition(shouldShow, animated: false)
+            controller.view.isHidden = !shouldShow
+            controller.endAppearanceTransition()
         }
 
         currentIndex = index
