@@ -11,9 +11,9 @@ struct LocalFileSource: TrackSource, Sendable {
         "mp3", "m4a", "aac", "wav", "aiff", "aif", "flac", "alac", "caf", "mp4"
     ]
 
-    /// 同时读取标签的文件数上限：读标签是 I/O 密集型，开得宽一点整体更快，
-    /// 又不会一次打开太多文件把内存顶起来。
-    private static let concurrentReads = 16
+    /// 同时读取标签的文件数上限：读标签是 I/O 密集型（每个文件都要开一次媒体解析），
+    /// 开得宽一点整体更快，又不会一次打开太多文件把内存顶起来。
+    private static let concurrentReads = 48
 
     init(directory: URL = LocalFileSource.defaultDirectory) {
         self.directory = directory
@@ -70,7 +70,11 @@ struct LocalFileSource: TrackSource, Sendable {
         var artist: String?
         var album: String?
 
-        if let metadata = try? await asset.load(.commonMetadata) {
+        // 标签和时长一起读：两个 load 并行发出，单个文件的等待时间直接砍掉一半。
+        async let metadataLoad: [AVMetadataItem]? = try? asset.load(.commonMetadata)
+        async let durationLoad: CMTime? = try? asset.load(.duration)
+
+        if let metadata = await metadataLoad {
             for item in metadata {
                 guard let key = item.commonKey else { continue }
                 switch key {
@@ -87,7 +91,7 @@ struct LocalFileSource: TrackSource, Sendable {
         }
 
         // 封面提取留到界面阶段：读取 commonKeyArtwork 的 dataValue 并写入缓存。
-        let loadedDuration = (try? await asset.load(.duration))?.seconds ?? 0
+        let loadedDuration = (await durationLoad)?.seconds ?? 0
 
         return Track(
             id: TrackID(rawValue: "local-\(url.lastPathComponent)"),

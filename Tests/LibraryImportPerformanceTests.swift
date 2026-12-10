@@ -79,6 +79,25 @@ final class LibraryImportPerformanceTests: XCTestCase {
         XCTAssertLessThan(elapsed, 5.0, "1000 个真实文件导入超过 5 秒：\(elapsed) 秒")
     }
 
+    /// 诊断用：单个文件的扫描耗时。配合 1000 个文件的总耗时，能看出并行度到底有没有吃满。
+    func testSingleFileScanLatency() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("import-latency-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        try Self.silentWav(seconds: 0.5, sampleRate: 8000)
+            .write(to: directory.appendingPathComponent("only.wav"))
+
+        let source = LocalFileSource(directory: directory)
+        let started = Date()
+        let tracks = try await source.fetchTracks()
+        let elapsed = Date().timeIntervalSince(started)
+
+        print("单个文件扫描耗时：\(String(format: "%.3f", elapsed)) 秒")
+        XCTAssertEqual(tracks.count, 1)
+    }
+
     /// 16 位单声道静音 WAV：AVURLAsset 认得，时长读得出来，体积也小。
     private static func silentWav(seconds: Double, sampleRate: Int) -> Data {
         let frames = Int(seconds * Double(sampleRate))

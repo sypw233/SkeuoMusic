@@ -305,6 +305,10 @@ final class ScreenshotTests: XCTestCase {
             return XCTFail("没有进入正在播放页")
         }
 
+        // 已播时间藏在「更多控制」面板里，面板默认收起：先点封面把它放下来。
+        artwork.tap()
+        settle()
+
         // 真播的判据：播放键变成「暂停」，且已播时间真的往前走了。
         let playPause = app.buttons["play-pause"].firstMatch
         let elapsed = app.descendants(matching: .any).matching(identifier: "elapsed").firstMatch
@@ -326,10 +330,6 @@ final class ScreenshotTests: XCTestCase {
         guard isPlaying, seconds >= 3 else {
             throw XCTSkip("CI 网络拉不到内置电台，流媒体真实播放未验证（播放键=\(playPause.label)，已播=\(elapsed.label)）")
         }
-
-        // 点封面展开更多控制，截图里能同时看到搓擦条、图标行和正在走的进度。
-        artwork.tap()
-        settle()
         capture("11-stream-playing", app: app)
     }
 
