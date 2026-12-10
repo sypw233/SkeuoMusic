@@ -55,8 +55,11 @@ final class PerfProbe {
         label.backgroundColor = UIColor(white: 0, alpha: 0.6)
         label.numberOfLines = 0
         label.accessibilityIdentifier = "perf-report"
+        label.isAccessibilityElement = true
+        label.accessibilityLabel = "perf-report"
         label.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(label)
+        view.isUserInteractionEnabled = true
         NSLayoutConstraint.activate([
             label.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 4),
             label.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -40)
