@@ -137,9 +137,16 @@ final class RootTabBarController: SkeuoViewController {
         let engine = environment.engine
         let track = engine.currentTrack
         miniPlayer.configure(track: track, isPlaying: engine.state == .playing)
-        miniPlayerHeightConstraint?.constant = track == nil ? 0 : SkeuoTheme.Metrics.miniPlayerHeight
-        miniPlayer.isHidden = (track == nil)
+        let target = track == nil ? 0 : SkeuoTheme.Metrics.miniPlayerHeight
+        guard miniPlayerHeightConstraint?.constant != target else { return }
+        miniPlayerHeightConstraint?.constant = target
+        if track != nil { miniPlayer.isHidden = false }
         view.setNeedsLayout()
+        UIView.animate(withDuration: 0.22, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
+            self.view.layoutIfNeeded()
+        } completion: { _ in
+            self.miniPlayer.isHidden = (track == nil)
+        }
 
         miniPlayerArtworkTask?.cancel()
         guard let track else { return }
@@ -152,27 +159,47 @@ final class RootTabBarController: SkeuoViewController {
 
     private func show(index: Int) {
         guard tabViewControllers.indices.contains(index) else { return }
-        if index == currentIndex, !contentView.subviews.isEmpty { return }
 
-        let previous = tabViewControllers.indices.contains(currentIndex) ? tabViewControllers[currentIndex] : nil
-        previous?.willMove(toParent: nil)
-        previous?.view.removeFromSuperview()
-        previous?.removeFromParent()
+        // 再点一次当前标签：滚回顶部（iOS 5 的习惯），而不是什么都不做。
+        if index == currentIndex, !contentView.subviews.isEmpty {
+            scrollToTop(in: tabViewControllers[index].view)
+            return
+        }
 
-        let next = tabViewControllers[index]
-        addChild(next)
-        next.view.translatesAutoresizingMaskIntoConstraints = false
-        contentView.addSubview(next.view)
-        NSLayoutConstraint.activate([
-            next.view.topAnchor.constraint(equalTo: contentView.topAnchor),
-            next.view.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
-            next.view.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
-            next.view.bottomAnchor.constraint(equalTo: contentView.bottomAnchor)
-        ])
-        next.didMove(toParent: self)
+        // 五个页面只创建一次并常驻：切走时保留滚动位置、搜索词和展开状态，
+        // 切回来还是原样——之前每次切换都销毁重建，滚动位置和搜索都会丢。
+        for (position, controller) in tabViewControllers.enumerated() {
+            if controller.parent == nil {
+                addChild(controller)
+                controller.view.translatesAutoresizingMaskIntoConstraints = false
+                contentView.addSubview(controller.view)
+                NSLayoutConstraint.activate([
+                    controller.view.topAnchor.constraint(equalTo: contentView.topAnchor),
+                    controller.view.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+                    controller.view.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+                    controller.view.bottomAnchor.constraint(equalTo: contentView.bottomAnchor)
+                ])
+                controller.didMove(toParent: self)
+            }
+            controller.view.isHidden = (position != index)
+        }
 
         currentIndex = index
         tabBar.select(index: index)
+    }
+
+    /// 找到页面里第一个可滚动的视图并滚回顶部。
+    private func scrollToTop(in view: UIView) {
+        for subview in view.subviews {
+            if let scrollView = subview as? UIScrollView {
+                scrollView.setContentOffset(
+                    CGPoint(x: scrollView.contentOffset.x, y: -scrollView.adjustedContentInset.top),
+                    animated: true
+                )
+                return
+            }
+            scrollToTop(in: subview)
+        }
     }
 
     /// 演示模式：先把队列装好并开始播放，这样“正在播放”页一打开就有内容。

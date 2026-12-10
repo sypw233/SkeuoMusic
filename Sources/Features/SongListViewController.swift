@@ -146,8 +146,10 @@ extension SongListViewController: UITableViewDataSource, UITableViewDelegate {
     }
 
     private func presentNowPlaying() {
+        // 和根页面一样：正在播放页自带推入栈，曲目列表/歌词从它上面横向推进来。
         let controller = NowPlayingViewController(engine: engine)
-        controller.modalPresentationStyle = .fullScreen
-        present(controller, animated: true)
+        let container = SkeuoNavigationContainer(rootViewController: controller)
+        container.modalPresentationStyle = .fullScreen
+        present(container, animated: true)
     }
 }

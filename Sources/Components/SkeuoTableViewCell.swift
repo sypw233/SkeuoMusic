@@ -96,6 +96,12 @@ final class SkeuoTableViewCell: UITableViewCell {
         applyColors(selected: selected)
     }
 
+    /// 手指按下去就要立刻变蓝（iOS 5 的列表是「按下即高亮」），松开后恢复。
+    override func setHighlighted(_ highlighted: Bool, animated: Bool) {
+        super.setHighlighted(highlighted, animated: animated)
+        applyColors(selected: highlighted || isSelected)
+    }
+
     override func prepareForReuse() {
         super.prepareForReuse()
         isPlaying = false
@@ -129,6 +135,7 @@ final class SkeuoTableViewCell: UITableViewCell {
         }
         applyColors(selected: isSelected)
         accessibilityLabel = [title, detail].compactMap { $0 }.joined(separator: "，")
+        accessibilityTraits = .button
     }
 
     private func applyColors(selected: Bool) {

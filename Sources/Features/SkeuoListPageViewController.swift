@@ -93,10 +93,9 @@ class SkeuoListPageViewController: SkeuoViewController {
         statusLabel.isHidden = (text == nil)
     }
 
-    /// 二级页面统一用全屏模态呈现，返回按钮就是导航栏上的箭头。
+    /// 二级页面统一横向推入，返回按钮就是导航栏上的箭头。
     func presentDetail(_ controller: UIViewController) {
-        controller.modalPresentationStyle = .fullScreen
-        present(controller, animated: true)
+        pushOrPresent(controller)
     }
 }
 
