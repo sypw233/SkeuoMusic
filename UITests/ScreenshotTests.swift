@@ -276,16 +276,17 @@ final class ScreenshotTests: XCTestCase {
         streamRow.tap()
         settle()
 
+        // 内置电台默认就已经在列表里；若用户清空了列表，空状态里的「添加示例电台」会把它们加回来。
         let stations = app.buttons["添加示例电台"].firstMatch
-        guard stations.waitForExistence(timeout: 10) else {
-            return XCTFail("空状态里没有「添加示例电台」按钮")
+        if stations.waitForExistence(timeout: 3), stations.isHittable {
+            stations.tap()
+            let alert = app.alerts.firstMatch
+            if alert.waitForExistence(timeout: 5) {
+                alert.buttons["好"].tap()
+            }
+            settle()
         }
-        stations.tap()
-        let alert = app.alerts.firstMatch
-        if alert.waitForExistence(timeout: 5) {
-            alert.buttons["好"].tap()
-        }
-        settle()
+        XCTAssertTrue(app.cells.element(boundBy: 0).waitForExistence(timeout: 10), "流媒体列表是空的")
 
         let first = app.cells.element(boundBy: 0)
         XCTAssertTrue(first.waitForExistence(timeout: 10), "列表里没有电台")

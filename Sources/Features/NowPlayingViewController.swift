@@ -7,7 +7,7 @@ import UIKit
 /// 顶部三行标题栈导航栏；专辑封面通宽；封面下方是深灰亮面控制带（上一首 / 暂停 / 下一首 / AirPlay）
 /// 与音量滑块。轻点封面切换“更多控制”面板：搓擦条、时间、曲目序号与重复 / Genius / 随机。
 @MainActor
-final class NowPlayingViewController: SkeuoViewController {
+final class NowPlayingViewController: SkeuoViewController, UIGestureRecognizerDelegate {
 
     private let engine: PlayerEngine
 
@@ -293,17 +293,34 @@ final class NowPlayingViewController: SkeuoViewController {
         ])
     }
 
+    // MARK: - 手势
+
+    /// 面板上的点击若落在按钮/滑块上，交给控件自己处理，否则会「点 Genius 没反应」。
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        var view = touch.view
+        while let current = view, current !== morePanel {
+            if current is UIControl { return false }
+            view = current.superview
+        }
+        return true
+    }
+
     // MARK: - 交互
 
     private func setupActions() {
         artworkView.addGestureRecognizer(
             UITapGestureRecognizer(target: self, action: #selector(handleArtworkTap))
         )
+        
 
-        // 面板盖住封面上半部分后，点面板本身也能收回（iOS 5 里点屏幕任意位置都会切换）。
-        morePanel.addGestureRecognizer(
-            UITapGestureRecognizer(target: self, action: #selector(handleArtworkTap))
-        )
+        // 面板盖住封面上半部分后，点面板空白处也能收回（iOS 5 里点屏幕任意位置都会切换）。
+        // 注意 cancelsTouchesInView = false：否则面板上的搓擦条、四个图标按钮的点击会被
+        // 这层手势吃掉，点 Genius 什么都不会发生（UI 测试抓到的就是这个）。
+        let panelTap = UITapGestureRecognizer(target: self, action: #selector(handleArtworkTap))
+        panelTap.cancelsTouchesInView = false
+        panelTap.delegate = self
+        morePanel.addGestureRecognizer(panelTap)
+        
 
         // iOS 5：在专辑封面上向左轻扫进入歌词页。
         let lyricsSwipe = UISwipeGestureRecognizer(target: self, action: #selector(handleLyricsSwipe))

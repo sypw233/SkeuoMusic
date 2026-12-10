@@ -129,10 +129,9 @@ final class SkeuoNavigationBar: UIView {
         addSubview(barGradient)
 
         statusBar.translatesAutoresizingMaskIntoConstraints = false
-        // 全面屏 iPhone 由系统画时间与电量；再叠一条 iOS 5 假状态栏会出现两条时钟，
-        // 所以假状态栏只保留实现、不再显示（2011 年那条状态栏的时间/运营商位置与今天的
-        // 系统状态栏完全重合）。导航栏因此直接贴在安全区下沿，和官方截图一样紧挨内容。
-        statusBar.isHidden = true
+        // 本应用整屏隐藏系统状态栏（`SkeuoViewController.prefersStatusBarHidden = true`），
+        // 所以这里把 iOS 5 那条状态栏铺满安全区顶部：iPhone SE 上是 20 点（与 2011 完全一致），
+        // 全面屏上是 59 点，内容垂直居中，刘海下方留黑——不会出现两条时钟，也不会留一块空白。
         addSubview(statusBar)
 
         topHighlight.backgroundColor = SkeuoTheme.Color.navBarHighlight
