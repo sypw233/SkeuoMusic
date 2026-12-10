@@ -423,7 +423,14 @@ final class NowPlayingViewController: SkeuoViewController, UIGestureRecognizerDe
             repeatButton.setIcon(.repeatOne)
             repeatButton.isActive = true
         }
+        // 状态也写成无障碍值，界面走查才能断言「点了真的切了模式」。
+        switch engine.repeatMode {
+        case .off: repeatButton.accessibilityValue = "关闭"
+        case .all: repeatButton.accessibilityValue = "全部循环"
+        case .one: repeatButton.accessibilityValue = "单曲循环"
+        }
         shuffleButton.isActive = engine.shuffleEnabled
+        shuffleButton.accessibilityValue = engine.shuffleEnabled ? "随机开" : "随机关"
     }
 
     // MARK: - 音量

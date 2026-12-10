@@ -118,8 +118,8 @@ final class InteractionTests: XCTestCase {
 
     // MARK: - 更多控制里的四个图标
 
-    /// 重复按钮：点一下从「重复」变「重复一首」（图标与状态一起变）。
-    func testRepeatButtonTogglesMode() throws {
+    /// 重复按钮：关闭 → 全部循环 → 单曲循环，三态循环。
+    func testRepeatButtonCyclesAllModes() throws {
         let app = launch()
         XCTAssertTrue(openNowPlaying(app), "没能进入正在播放页")
         app.descendants(matching: .any).matching(identifier: "artwork").firstMatch.tap()
@@ -127,12 +127,17 @@ final class InteractionTests: XCTestCase {
 
         let repeatButton = app.buttons["重复"].firstMatch
         XCTAssertTrue(repeatButton.waitForExistence(timeout: 10), "更多控制里没有重复按钮")
+        XCTAssertEqual(repeatButton.value as? String, "关闭", "初始应为关闭")
+
         repeatButton.tap()
         settle()
-        XCTAssertTrue(
-            app.buttons["重复一首"].firstMatch.waitForExistence(timeout: 5),
-            "点重复后没有切到「重复一首」"
-        )
+        XCTAssertEqual(app.buttons["重复"].firstMatch.value as? String, "全部循环", "第一次点应是全部循环")
+
+        app.buttons["重复"].firstMatch.tap()
+        settle()
+        let third = app.buttons["重复一首"].firstMatch
+        XCTAssertTrue(third.waitForExistence(timeout: 5), "第二次点应变成单曲循环（图标换成重复一首）")
+        XCTAssertEqual(third.value as? String, "单曲循环")
     }
 
     /// 喜欢按钮：点一下状态变成「已喜欢」，再点回「未喜欢」。

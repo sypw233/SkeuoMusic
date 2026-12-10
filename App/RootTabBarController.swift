@@ -191,4 +191,10 @@ final class RootTabBarController: SkeuoViewController {
         nowPlaying.modalPresentationStyle = .fullScreen
         present(nowPlaying, animated: true)
     }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        PerfProbe.shared.markFirstFrame()
+        PerfProbe.shared.attachReport(to: view)
+    }
 }
