@@ -26,7 +26,6 @@ final class NowPlayingViewController: SkeuoViewController {
     private let repeatButton = SkeuoButton(icon: .repeatAll, style: .plain, iconSize: 22)
     private let pingLikeButton = SkeuoButton(icon: .pingLike, style: .plain, iconSize: 24)
     private let geniusButton = SkeuoButton(icon: .genius, style: .plain, iconSize: 30)
-    private let pingCommentButton = SkeuoButton(icon: .pingComment, style: .plain, iconSize: 24)
     private let shuffleButton = SkeuoButton(icon: .shuffle, style: .plain, iconSize: 24)
 
     private let artworkView = UIImageView()
@@ -138,9 +137,9 @@ final class NowPlayingViewController: SkeuoViewController {
         progressSlider.translatesAutoresizingMaskIntoConstraints = false
         morePanel.addSubview(progressSlider)
 
-        // iOS 5 的「其他音频控制」是五个图标：重复 / 喜欢 / Genius / 评论 / 随机。
+        // 更多控制：重复 / 喜欢 / Genius / 随机。
         let iconRow = UIStackView(arrangedSubviews: [
-            repeatButton, pingLikeButton, geniusButton, pingCommentButton, shuffleButton
+            repeatButton, pingLikeButton, geniusButton, shuffleButton
         ])
         iconRow.axis = .horizontal
         iconRow.distribution = .equalCentering
@@ -324,6 +323,7 @@ final class NowPlayingViewController: SkeuoViewController {
         nextButton.addTarget(self, action: #selector(handleNext), for: .touchUpInside)
 
         repeatButton.addTarget(self, action: #selector(handleRepeat), for: .touchUpInside)
+        pingLikeButton.addTarget(self, action: #selector(handleLike), for: .touchUpInside)
         geniusButton.addTarget(self, action: #selector(handleGenius), for: .touchUpInside)
         shuffleButton.addTarget(self, action: #selector(handleShuffle), for: .touchUpInside)
 
@@ -457,6 +457,9 @@ final class NowPlayingViewController: SkeuoViewController {
 
     @objc private func handleArtworkTap() {
         showsMoreControls.toggle()
+        if let current = engine.currentTrack {
+            pingLikeButton.isActive = LikeStore.shared.isLiked(current.id)
+        }
         morePanel.isHidden = !showsMoreControls
         morePanelHeightConstraint?.constant = showsMoreControls
             ? SkeuoTheme.Metrics.morePanelHeight
@@ -499,20 +502,35 @@ final class NowPlayingViewController: SkeuoViewController {
         refreshModeButtons()
     }
 
-    /// Genius：按当前歌曲所属专辑生成一个随机播放列表；没有专辑信息时用整个队列。
+    /// Genius：从整个曲库里挑一批和当前这首合得来的歌，生成播放列表并开始播放，
+    /// 然后打开这份列表（返回时回到正在播放页）。
     @objc private func handleGenius() {
         guard let current = engine.currentTrack else { return }
-        let albumTracks = engine.queueTracks.filter { $0.album == current.album }
-        let tracks = albumTracks.count > 1 ? albumTracks : engine.queueTracks
-        guard !tracks.isEmpty else { return }
-        let startIndex = tracks.firstIndex(of: current) ?? 0
+        let library = AppEnvironment.shared.library.tracks
+        let mix = GeniusPlaylist.make(seed: current, library: library)
+        guard mix.count > 1 else {
+            presentMessage(title: "Genius 播放列表", message: "曲库里没有其它可以搭配的曲目。")
+            return
+        }
 
         Task { @MainActor in
-            await engine.setQueue(tracks, startAt: startIndex)
-            engine.setShuffle(true)
+            await engine.setQueue(mix, startAt: 0)
             engine.play()
             refreshModeButtons()
+            presentTrackList(title: "Genius 播放列表")
         }
+    }
+
+    /// 喜欢：切换当前曲目的喜欢标记，按钮变蓝表示已喜欢。
+    @objc private func handleLike() {
+        guard let current = engine.currentTrack else { return }
+        pingLikeButton.isActive = LikeStore.shared.toggle(current.id)
+    }
+
+    private func presentMessage(title: String, message: String) {
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "好", style: .default))
+        present(alert, animated: true)
     }
 
     @objc private func handleScrubBegan() {
@@ -544,8 +562,8 @@ final class NowPlayingViewController: SkeuoViewController {
         present(controller, animated: true)
     }
 
-    private func presentTrackList() {
-        let controller = TrackListViewController(engine: engine)
+    private func presentTrackList(title: String? = nil) {
+        let controller = TrackListViewController(engine: engine, title: title)
         controller.modalPresentationStyle = .fullScreen
         // 自己已经被呈现时，从当前最上层呈现，避免 presentingViewController 为空导致点不动。
         let presenter = presentedViewController ?? self

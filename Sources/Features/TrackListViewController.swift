@@ -20,8 +20,11 @@ final class TrackListViewController: SkeuoViewController {
     private var eventTask: Task<Void, Never>?
     private var artworkTask: Task<Void, Never>?
 
-    init(engine: PlayerEngine) {
+    private let customTitle: String?
+
+    init(engine: PlayerEngine, title: String? = nil) {
         self.engine = engine
+        self.customTitle = title
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -122,7 +125,11 @@ final class TrackListViewController: SkeuoViewController {
 
     private func refresh() {
         let track = engine.currentTrack
-        navBar.setTitleStack(artist: track?.artist, title: track?.title, album: track?.album)
+        if let customTitle {
+            navBar.setTitle(customTitle)
+        } else {
+            navBar.setTitleStack(artist: track?.artist, title: track?.title, album: track?.album)
+        }
         refreshStars()
         loadArtwork(for: track)
         tableView.reloadData()

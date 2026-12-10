@@ -3,8 +3,9 @@ import Foundation
 
 /// 带均衡器的播放引擎。
 /// 文件类资源走 AVAudioEngine：AVAudioPlayerNode → AVAudioUnitEQ → 主混音。
-/// 流媒体同样接进这条链路：AVPlayerNode（播放 AVPlayerItem）→ AVAudioUnitEQ → 主混音，
-/// 所以均衡器预设对本地文件和流媒体都真正作用于声音。
+/// 流媒体也接进这条链路：先把有明确长度的网络音频缓存成临时文件，
+/// 再按文件走 AVAudioPlayerNode → AVAudioUnitEQ → 主混音，所以均衡器预设对流媒体同样真正作用于声音。
+/// 直播电台没法缓存，退回纯 AVPlayer（不过均衡器），保证马上能听。
 /// 只有当引擎起不来（例如模拟器没有输出设备）时，才退回纯 AVPlayer 保证还能播。
 /// 对外仍然是一套事件、一套状态，页面不需要知道当前走的是哪条路径。
 @MainActor
@@ -43,12 +44,8 @@ final class EqualizerPlayerEngine: PlayerEngine {
     private var segmentStart: TimeInterval = 0
     private var progressTimer: Timer?
 
-    // 流媒体路径一：AVPlayerNode 接进引擎（过均衡器）
-    private let streamNode = AVPlayerNode()
-    private var streamAVPlayer: AVPlayer?
-    private var isStreamViaEngine = false
-
-    // 流媒体路径二（兜底）：纯 AVPlayer
+    // 流媒体：缓存成临时文件后走上面的文件路径（过均衡器）；缓存不了时用纯 AVPlayer
+    private var streamCacheURLs: [URL] = []
     private let streamPlayer = AVPlayer()
     private var timeObserver: Any?
     private var endObserver: NSObjectProtocol?
@@ -60,7 +57,6 @@ final class EqualizerPlayerEngine: PlayerEngine {
         self.resolver = resolver
 
         audioEngine.attach(playerNode)
-        audioEngine.attach(streamNode)
         audioEngine.attach(eqNode)
         EqualizerController.shared.apply(to: eqNode)
 
@@ -69,6 +65,9 @@ final class EqualizerPlayerEngine: PlayerEngine {
     }
 
     deinit {
+        for url in streamCacheURLs {
+            try? FileManager.default.removeItem(at: url)
+        }
         progressTimer?.invalidate()
         if let timeObserver {
             streamPlayer.removeTimeObserver(timeObserver)
@@ -86,13 +85,6 @@ final class EqualizerPlayerEngine: PlayerEngine {
     }
 
     func play() {
-        if isStreamViaEngine {
-            streamNode.play()
-            streamAVPlayer?.play()
-            setState(.playing)
-            refreshNowPlaying()
-            return
-        }
         if isUsingAudioEngine {
             if audioFile != nil, startEngineIfNeeded() {
                 playerNode.play()
@@ -101,12 +93,17 @@ final class EqualizerPlayerEngine: PlayerEngine {
                 return
             }
             // 均衡器链路起不来（例如模拟器没有输出设备）时退回 AVPlayer，保证还能播。
-            if let asset = currentAsset {
-                loadStream(asset)
-            } else {
-                return
+            guard let asset = currentAsset else { return }
+            Task { @MainActor in
+                await self.loadStream(asset, allowCache: false)
+                self.playStreamPlayer()
             }
+            return
         }
+        playStreamPlayer()
+    }
+
+    private func playStreamPlayer() {
         guard streamPlayer.currentItem != nil else { return }
         streamPlayer.play()
         setState(.playing)
@@ -135,10 +132,7 @@ final class EqualizerPlayerEngine: PlayerEngine {
     }
 
     func pause() {
-        if isStreamViaEngine {
-            streamNode.pause()
-            streamAVPlayer?.pause()
-        } else if isUsingAudioEngine {
+        if isUsingAudioEngine {
             playerNode.pause()
         } else {
             streamPlayer.pause()
@@ -148,11 +142,6 @@ final class EqualizerPlayerEngine: PlayerEngine {
     }
 
     func seek(to time: TimeInterval) {
-        if isStreamViaEngine {
-            streamAVPlayer?.seek(to: CMTime(seconds: time, preferredTimescale: 600))
-            refreshNowPlaying()
-            return
-        }
         if isUsingAudioEngine {
             guard let file = audioFile else { return }
             let sampleRate = file.processingFormat.sampleRate
@@ -214,9 +203,9 @@ final class EqualizerPlayerEngine: PlayerEngine {
             let asset = try await source.playableAsset(for: track)
             currentAsset = asset
             if !asset.isStreaming, let file = try? AVAudioFile(forReading: asset.url) {
-                load(file: file)
+                await load(file: file)
             } else {
-                loadStream(asset)
+                await loadStream(asset)
             }
             setState(.paused)
             refreshNowPlaying()
@@ -231,9 +220,8 @@ final class EqualizerPlayerEngine: PlayerEngine {
         }
     }
 
-    private func load(file: AVAudioFile) {
+    private func load(file: AVAudioFile) async {
         stopStream()
-        stopStreamNode()
         audioFile = file
         isUsingAudioEngine = true
 
@@ -247,7 +235,7 @@ final class EqualizerPlayerEngine: PlayerEngine {
 
         guard startEngineIfNeeded() else {
             // 均衡器链路不可用：退回 AVPlayer，功能不因此不可用。
-            if let asset = currentAsset { loadStream(asset) }
+            if let asset = currentAsset { await loadStream(asset, allowCache: false) }
             return
         }
 
@@ -272,21 +260,26 @@ final class EqualizerPlayerEngine: PlayerEngine {
                 guard let self,
                       self.loadGeneration == generation,
                       self.isUsingAudioEngine,
-                      !self.isStreamViaEngine,
                       self.audioEngine.isRunning else { return }
                 await self.handleItemEnded()
             }
         }
     }
 
-    private func loadStream(_ asset: PlayableAsset) {
+    /// 流媒体：先试着缓存成文件走均衡器链路；缓存不了（直播电台 / 超时）就退回纯 AVPlayer。
+    private func loadStream(_ asset: PlayableAsset, allowCache: Bool = true) async {
         stopAudioEngine()
-        stopStreamNode()
+        stopStream()
+        clearStreamCache()
         isUsingAudioEngine = false
 
-        if loadStreamViaEngine(asset) { return }
+        if allowCache, let cached = await StreamCache.fetch(asset),
+           let file = try? AVAudioFile(forReading: cached) {
+            streamCacheURLs.append(cached)
+            await load(file: file)
+            return
+        }
 
-        isStreamViaEngine = false
         var options: [String: Any] = [:]
         if !asset.headers.isEmpty {
             options["AVURLAssetHTTPHeaderFieldsKey"] = asset.headers
@@ -297,40 +290,11 @@ final class EqualizerPlayerEngine: PlayerEngine {
         observeEnd(of: item)
     }
 
-    /// 把流媒体接进 AVAudioEngine：AVPlayerNode → 均衡器 → 主混音。
-    /// 成功返回 true；引擎起不来就返回 false，由调用方退回纯 AVPlayer。
-    private func loadStreamViaEngine(_ asset: PlayableAsset) -> Bool {
-        audioEngine.stop()
-        audioEngine.disconnectNodeOutput(playerNode)
-        audioEngine.disconnectNodeOutput(streamNode)
-        audioEngine.disconnectNodeOutput(eqNode)
-        audioEngine.connect(streamNode, to: eqNode, format: nil)
-        audioEngine.connect(eqNode, to: audioEngine.mainMixerNode, format: nil)
-        EqualizerController.shared.apply(to: eqNode)
-
-        guard startEngineIfNeeded() else { return false }
-
-        var options: [String: Any] = [:]
-        if !asset.headers.isEmpty {
-            options["AVURLAssetHTTPHeaderFieldsKey"] = asset.headers
+    private func clearStreamCache() {
+        for url in streamCacheURLs {
+            try? FileManager.default.removeItem(at: url)
         }
-        let item = AVPlayerItem(asset: AVURLAsset(url: asset.url, options: options))
-        item.preferredForwardBufferDuration = 8
-        let player = AVPlayer(playerItem: item)
-        streamNode.player = player
-        streamAVPlayer = player
-        isStreamViaEngine = true
-        observeEnd(of: item)
-        startProgressTimer()
-        return true
-    }
-
-    private func stopStreamNode() {
-        streamNode.stop()
-        streamNode.player = nil
-        streamAVPlayer?.pause()
-        streamAVPlayer = nil
-        isStreamViaEngine = false
+        streamCacheURLs.removeAll()
     }
 
     private func stopAudioEngine() {
@@ -367,10 +331,6 @@ final class EqualizerPlayerEngine: PlayerEngine {
     // MARK: - 时间
 
     private func currentElapsed() -> TimeInterval {
-        if isStreamViaEngine {
-            let seconds = streamAVPlayer?.currentTime().seconds ?? 0
-            return seconds.isFinite ? max(0, seconds) : 0
-        }
         if isUsingAudioEngine {
             guard let nodeTime = playerNode.lastRenderTime,
                   nodeTime.isSampleTimeValid,
@@ -386,10 +346,6 @@ final class EqualizerPlayerEngine: PlayerEngine {
     private func currentDuration() -> TimeInterval? {
         if isUsingAudioEngine, let file = audioFile {
             return Double(file.length) / file.processingFormat.sampleRate
-        }
-        if isStreamViaEngine, let item = streamAVPlayer?.currentItem {
-            let seconds = item.duration.seconds
-            if seconds.isFinite, seconds > 0 { return seconds }
         }
         if let item = streamPlayer.currentItem {
             let seconds = item.duration.seconds
@@ -449,7 +405,7 @@ final class EqualizerPlayerEngine: PlayerEngine {
         let interval = CMTime(seconds: 0.5, preferredTimescale: 600)
         timeObserver = streamPlayer.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] _ in
             Task { @MainActor [weak self] in
-                guard let self, !self.isUsingAudioEngine, !self.isStreamViaEngine else { return }
+                guard let self, !self.isUsingAudioEngine else { return }
                 self.emitProgress()
             }
         }

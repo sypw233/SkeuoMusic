@@ -20,18 +20,6 @@ extension SkeuoIcon.Kind {
         case .shuffle: return "随机"
         case .genius: return "Genius"
         case .pingLike: return "喜欢"
-        case .pingComment: return "评论"
-        case .pingLike:
-            // Ping 的「喜欢」：竖起的拇指 + 手掌 + 袖口。
-            UIBezierPath(roundedRect: CGRect(x: 0.44, y: 0.08, width: 0.22, height: 0.46), cornerRadius: 0.11).fill()
-            UIBezierPath(roundedRect: CGRect(x: 0.16, y: 0.44, width: 0.72, height: 0.44), cornerRadius: 0.09).fill()
-            UIBezierPath(roundedRect: CGRect(x: 0.06, y: 0.5, width: 0.08, height: 0.32), cornerRadius: 0.03).fill()
-
-        case .pingComment:
-            // Ping 的「评论」：椭圆气泡 + 尾巴。
-            fillEllipse(cg, center: CGPoint(x: 0.5, y: 0.42), rx: 0.4, ry: 0.28)
-            fillTriangle(cg, CGPoint(x: 0.34, y: 0.62), CGPoint(x: 0.28, y: 0.9), CGPoint(x: 0.54, y: 0.68))
-
         case .star, .starFilled: return "评分"
         case .playlist: return "播放列表"
         case .artist: return "艺人"
@@ -51,7 +39,7 @@ enum SkeuoIcon {
         case back, list, search, playing, speaker, chevron
         case previous, play, pause, next, airplay
         case repeatAll, repeatOne, shuffle, genius
-        case pingLike, pingComment
+        case pingLike
         case star, starFilled
     }
 
@@ -211,6 +199,17 @@ enum SkeuoIcon {
                 cg.restoreGState()
             }
             fillEllipse(cg, center: CGPoint(x: 0.5, y: 0.5), rx: 0.07, ry: 0.07)
+
+        case .pingLike:
+            // Ping 的「喜欢」：竖起的拇指 + 手掌 + 袖口。
+            for (rect, radius) in [
+                (CGRect(x: 0.44, y: 0.08, width: 0.22, height: 0.46), 0.11),
+                (CGRect(x: 0.16, y: 0.44, width: 0.72, height: 0.44), 0.09),
+                (CGRect(x: 0.06, y: 0.5, width: 0.08, height: 0.32), 0.03)
+            ] {
+                cg.addPath(UIBezierPath(roundedRect: rect, cornerRadius: radius).cgPath)
+                cg.fillPath()
+            }
 
         case .chevron:
             cg.setLineWidth(0.12)

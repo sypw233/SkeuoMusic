@@ -214,6 +214,51 @@ final class ScreenshotTests: XCTestCase {
 
     /// 流媒体真实播放：加一个内置示例电台，点开，确认已播时间真的在走。
     /// 时间前进说明音频确实从网络流进来了，而且走的是带均衡器的引擎链路。
+    /// Genius：更多控制里没有评论图标；点 Genius 生成播放列表；返回后回到正在播放页。
+    func testGeniusBuildsPlaylistAndReturnsToNowPlaying() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-seed"]
+        app.launch()
+        dismissSystemAlerts(app)
+
+        guard app.cells.firstMatch.waitForExistence(timeout: 20) else { return }
+        app.cells.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["曲目列表"].waitForExistence(timeout: 10))
+        settle()
+
+        let artwork = app.descendants(matching: .any).matching(identifier: "artwork").firstMatch
+        XCTAssertTrue(artwork.waitForExistence(timeout: 10))
+        artwork.tap()
+        settle()
+
+        // 用户明确不要评论：更多控制里不应出现「评论」。
+        XCTAssertFalse(app.buttons["评论"].exists, "更多控制里不该有评论图标")
+
+        let genius = app.buttons["Genius"].firstMatch
+        XCTAssertTrue(genius.waitForExistence(timeout: 10), "更多控制里没有 Genius 按钮")
+        genius.tap()
+        settle()
+
+        XCTAssertTrue(
+            app.staticTexts["Genius 播放列表"].waitForExistence(timeout: 10),
+            "没有打开 Genius 播放列表"
+        )
+        let table = app.descendants(matching: .any).matching(identifier: "track-list-table").firstMatch
+        XCTAssertTrue(table.waitForExistence(timeout: 10), "Genius 播放列表没有内容")
+        capture("12-genius-playlist", app: app)
+
+        // 从哪里来到哪里去：返回后回到正在播放页。
+        let back = app.buttons["返回"].firstMatch
+        XCTAssertTrue(back.exists, "Genius 列表没有返回按钮")
+        back.tap()
+        settle()
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "artwork").firstMatch
+                .waitForExistence(timeout: 10),
+            "从 Genius 列表返回后没有回到正在播放页"
+        )
+    }
+
     func testStreamPlaysRealAudio() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-seed"]
