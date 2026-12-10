@@ -53,6 +53,8 @@ final class NowPlayingViewController: SkeuoViewController, UIGestureRecognizerDe
     private var isScrubbing = false
     private var eventTask: Task<Void, Never>?
     private var artworkTask: Task<Void, Never>?
+    /// 第一次上屏不淡入（否则开页会闪一下），换歌时封面交叉淡入。
+    private var hasShownArtwork = false
     private var volumeObservation: NSKeyValueObservation?
     private weak var systemVolumeSlider: UISlider?
 
@@ -401,14 +403,31 @@ final class NowPlayingViewController: SkeuoViewController, UIGestureRecognizerDe
     private func loadArtwork(for track: Track?) {
         artworkTask?.cancel()
         let placeholder = ArtworkProvider.shared.placeholder(size: CGSize(width: 400, height: 400))
-        artworkView.image = placeholder
+        setArtwork(placeholder, animated: hasShownArtwork)
 
         guard let track else { return }
         artworkTask = Task { @MainActor [weak self] in
             let image = await ArtworkProvider.shared.artwork(for: track)
             guard !Task.isCancelled else { return }
-            self?.artworkView.image = image ?? placeholder
+            self?.setArtwork(image ?? placeholder, animated: true)
         }
+    }
+
+    /// 换封面时交叉淡入，避免切歌时画面硬跳。
+    private func setArtwork(_ image: UIImage, animated: Bool) {
+        guard animated else {
+            artworkView.image = image
+            hasShownArtwork = true
+            return
+        }
+        UIView.transition(
+            with: artworkView,
+            duration: 0.28,
+            options: [.transitionCrossDissolve, .beginFromCurrentState]
+        ) {
+            self.artworkView.image = image
+        }
+        hasShownArtwork = true
     }
 
     private func refreshModeButtons() {

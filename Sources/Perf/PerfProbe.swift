@@ -46,23 +46,32 @@ final class PerfProbe {
     }
 
     /// 挂一个报告标签，UI 测试按 identifier 读取。
+    ///
+    /// 两个坑必须避开：
+    /// 1. 标签如果压在标签栏/迷你播放条下面，会被无障碍引擎当成「被遮挡」而查不到，
+    ///    所以直接挂到 window 最上层。
+    /// 2. 一旦手动设置 accessibilityLabel，`report.label` 读到的就是那个名字而不是正文，
+    ///    性能数字会解析失败；所以只设 identifier，label 保持为文本本身。
     func attachReport(to view: UIView) {
         guard isEnabled, reportLabel == nil else { return }
         let label = UILabel()
         label.text = "perf-pending"
-        label.font = .monospacedSystemFont(ofSize: 10, weight: .regular)
-        label.textColor = UIColor(white: 0.55, alpha: 1)
-        label.backgroundColor = UIColor(white: 0, alpha: 0.6)
+        label.font = .monospacedSystemFont(ofSize: 9, weight: .regular)
+        label.textColor = UIColor(white: 0.75, alpha: 1)
+        label.backgroundColor = UIColor(white: 0, alpha: 0.72)
         label.numberOfLines = 0
-        label.accessibilityIdentifier = "perf-report"
         label.isAccessibilityElement = true
-        label.accessibilityLabel = "perf-report"
+        label.accessibilityIdentifier = "perf-report"
+        label.accessibilityTraits = .staticText
         label.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(label)
-        view.isUserInteractionEnabled = true
+
+        let host = view.window ?? view
+        host.addSubview(label)
+        host.bringSubviewToFront(label)
         NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 4),
-            label.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -40)
+            label.leadingAnchor.constraint(equalTo: host.leadingAnchor, constant: 4),
+            label.topAnchor.constraint(equalTo: host.safeAreaLayoutGuide.topAnchor, constant: 2),
+            label.widthAnchor.constraint(lessThanOrEqualToConstant: UIScreen.main.bounds.width - 8)
         ])
         reportLabel = label
     }

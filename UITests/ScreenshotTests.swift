@@ -341,10 +341,84 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// Cover Flow 走查：专辑页右上角进封面流，横滑一下看翻转，再点中间那张进正在播放。
+    func testCaptureCoverFlow() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-seed"]
+        app.launch()
+        dismissSystemAlerts(app)
+
+        XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 20))
+        let albumsTab = tab(app, "专辑")
+        XCTAssertTrue(waitUntilHittable(albumsTab, timeout: 10), "找不到专辑标签")
+        albumsTab.tap()
+        settle()
+
+        let entry = app.buttons["封面流"].firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 10), "专辑页没有封面流入口")
+        entry.tap()
+
+        let page = app.descendants(matching: .any).matching(identifier: "cover-flow-page").firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 10), "封面流页没有打开")
+        settle()
+        capture("11-cover-flow", app: app)
+
+        // 横滑一次：两侧封面应当转过去，中间换一张。
+        page.swipeLeft()
+        settle()
+        capture("11b-cover-flow-scrolled", app: app)
+
+        // 点中间那张封面 → 开始播放并进入正在播放页。
+        let covers = app.descendants(matching: .any).matching(identifier: "cover-1").firstMatch
+        if covers.exists, covers.isHittable {
+            covers.tap()
+            settle()
+            if app.buttons["曲目列表"].waitForExistence(timeout: 6) {
+                capture("11c-cover-flow-playing", app: app)
+            }
+        }
+    }
+
+    /// iPad 布局走查：左侧资料库栏 + 右侧内容 + 底部迷你播放条。
+    /// 在 iPhone 目标上直接跳过，这样默认流水线不用多花时间。
+    func testCapturePadLayout() throws {
+        try XCTSkipUnless(XCUIDevice.shared.userInterfaceIdiom == .pad, "只在 iPad 目标上跑")
+
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-seed"]
+        app.launch()
+        dismissSystemAlerts(app)
+
+        XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 20))
+        let sidebar = app.descendants(matching: .any).matching(identifier: "sidebar").firstMatch
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 10), "iPad 上没有左侧资料库栏")
+        settle()
+        capture("13-ipad-library", app: app)
+
+        let albums = tab(app, "专辑")
+        XCTAssertTrue(waitUntilHittable(albums, timeout: 10), "侧栏没有专辑")
+        albums.tap()
+        settle()
+        capture("13b-ipad-albums", app: app)
+
+        let entry = app.buttons["封面流"].firstMatch
+        if entry.exists, entry.isHittable {
+            entry.tap()
+            let page = app.descendants(matching: .any).matching(identifier: "cover-flow-page").firstMatch
+            XCTAssertTrue(page.waitForExistence(timeout: 10), "iPad 上封面流没有打开")
+            settle()
+            capture("13c-ipad-cover-flow", app: app)
+        }
+    }
+
     // MARK: - 辅助
 
+    /// 标签入口：iPhone 在底部标签栏，iPad 在左侧资料库栏，两者用同一套名字。
     private func tab(_ app: XCUIApplication, _ name: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(identifier: "tab-\(name)").firstMatch
+        let bottom = app.descendants(matching: .any).matching(identifier: "tab-\(name)").firstMatch
+        if bottom.exists { return bottom }
+        let side = app.descendants(matching: .any).matching(identifier: "sidebar-\(name)").firstMatch
+        return side.exists ? side : bottom
     }
 
     private func waitUntilHittable(_ element: XCUIElement, timeout: TimeInterval) -> Bool {

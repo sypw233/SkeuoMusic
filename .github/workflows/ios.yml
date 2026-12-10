@@ -10,6 +10,10 @@ on:
         description: "runner 标签（默认 xcode-27；该池不可用时可改用 macos-26）"
         required: false
         default: "xcode-27"
+      device:
+        description: "模拟器机型：iPhone（默认）或 iPad（跑 iPad 分栏布局走查）"
+        required: false
+        default: "iPhone"
 
 permissions:
   contents: read
@@ -51,19 +55,25 @@ jobs:
       - name: Generate project
         run: xcodegen generate
 
-      - name: Pick an available iPhone simulator
+      - name: Pick an available simulator
         id: sim
         run: |
+          FAMILY="${{ inputs.device || 'iPhone' }}"
           UDID=$(xcrun simctl list devices available --json | python3 -c "
           import json, sys
+          family = '$FAMILY'
           data = json.load(sys.stdin)
-          preferred = ['iPhone 16', 'iPhone 16 Pro', 'iPhone 17', 'iPhone 17 Pro']
+          preferred = (
+              ['iPhone 16', 'iPhone 16 Pro', 'iPhone 17', 'iPhone 17 Pro']
+              if family == 'iPhone'
+              else ['iPad Pro 13-inch (M4)', 'iPad Pro 11-inch (M4)', 'iPad Air 13-inch (M2)', 'iPad (A16)']
+          )
           found = []
           for runtime, devices in data['devices'].items():
               if 'iOS' not in runtime:
                   continue
               for device in devices:
-                  if device.get('isAvailable') and device['name'].startswith('iPhone'):
+                  if device.get('isAvailable') and device['name'].startswith(family):
                       found.append((device['name'], device['udid']))
           for name in preferred:
               for candidate, udid in found:
@@ -74,7 +84,7 @@ jobs:
               print(found[0][1])
           ")
           if [ -z "$UDID" ]; then
-            echo "没有找到可用的 iPhone 模拟器" >&2
+            echo "没有找到可用的 $FAMILY 模拟器" >&2
             exit 1
           fi
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"

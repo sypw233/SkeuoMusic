@@ -14,7 +14,7 @@ final class AlbumsViewController: SkeuoListPageViewController {
     init(store: LibraryStore, engine: PlayerEngine) {
         self.store = store
         self.engine = engine
-        super.init(title: "专辑")
+        super.init(title: "专辑", actionTitle: "封面流")
     }
 
     required init?(coder: NSCoder) {
@@ -49,6 +49,12 @@ final class AlbumsViewController: SkeuoListPageViewController {
         collection.alwaysBounceVertical = true
         contentView.addSubview(collection)
         collectionView = collection
+
+        // 右上角「封面流」：进 Cover Flow，转着挑专辑。
+        navBar.onAction = { [weak self] in
+            guard let self, !self.albums.isEmpty else { return }
+            self.pushOrPresent(CoverFlowViewController(albums: self.albums, engine: self.engine))
+        }
 
         NSLayoutConstraint.activate([
             collection.topAnchor.constraint(equalTo: contentView.topAnchor),
