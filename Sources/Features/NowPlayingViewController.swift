@@ -333,6 +333,11 @@ final class NowPlayingViewController: SkeuoViewController, UIGestureRecognizerDe
 
         repeatButton.addTarget(self, action: #selector(handleRepeat), for: .touchUpInside)
         pingLikeButton.addTarget(self, action: #selector(handleLike), for: .touchUpInside)
+        if let current = engine.currentTrack {
+            let liked = LikeStore.shared.isLiked(current.id)
+            pingLikeButton.isActive = liked
+            pingLikeButton.accessibilityValue = liked ? "已喜欢" : "未喜欢"
+        }
         geniusButton.addTarget(self, action: #selector(handleGenius), for: .touchUpInside)
         shuffleButton.addTarget(self, action: #selector(handleShuffle), for: .touchUpInside)
 
@@ -533,7 +538,9 @@ final class NowPlayingViewController: SkeuoViewController, UIGestureRecognizerDe
     /// 喜欢：切换当前曲目的喜欢标记，按钮变蓝表示已喜欢。
     @objc private func handleLike() {
         guard let current = engine.currentTrack else { return }
-        pingLikeButton.isActive = LikeStore.shared.toggle(current.id)
+        let liked = LikeStore.shared.toggle(current.id)
+        pingLikeButton.isActive = liked
+        pingLikeButton.accessibilityValue = liked ? "已喜欢" : "未喜欢"
     }
 
     private func presentMessage(title: String, message: String) {

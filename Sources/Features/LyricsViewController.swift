@@ -41,6 +41,7 @@ final class LyricsViewController: SkeuoViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .black
+        view.accessibilityIdentifier = "lyrics-page"
 
         navBar.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(navBar)
