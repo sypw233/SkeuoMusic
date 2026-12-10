@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "runner 标签（默认 xcode-27；该池不可用时可改用 macos-26）"
+        required: false
+        default: "xcode-27"
 
 permissions:
   contents: read
@@ -16,7 +21,7 @@ concurrency:
 jobs:
   build:
     name: Build and test (unsigned)
-    runs-on: xcode-27
+    runs-on: ${{ inputs.runner || 'xcode-27' }}
     timeout-minutes: 45
 
     steps:
@@ -36,8 +41,8 @@ jobs:
           SDK=$(xcodebuild -showsdks | grep -o 'iphoneos[0-9][0-9.]*' | sort -V | tail -1)
           echo "iOS SDK: $SDK"
           case "$SDK" in
-            iphoneos27*) ;;
-            *) echo "需要 iOS 27 SDK，当前是 $SDK" >&2; exit 1 ;;
+            iphoneos26*|iphoneos27*) ;;
+            *) echo "需要 iOS 26 或 27 SDK，当前是 $SDK" >&2; exit 1 ;;
           esac
 
       - name: Install XcodeGen
