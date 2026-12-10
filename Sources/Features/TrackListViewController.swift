@@ -137,8 +137,10 @@ final class TrackListViewController: SkeuoViewController {
 
     private func refreshStars() {
         let rating = engine.currentTrack.map { RatingStore.shared.rating(for: $0.id) } ?? 0
+        // 官方手册里五颗星默认就是实心银白星，不是空心线框；
+        // 评分只体现在「已评的亮、未评的暗」上。
         for (index, button) in starButtons.enumerated() {
-            button.setIcon(index < rating ? .starFilled : .star)
+            button.setIcon(.starFilled)
             button.isDimmed = index >= rating
         }
     }
@@ -236,7 +238,7 @@ private final class DarkTrackCell: UITableViewCell {
         }
 
         for label in [numberLabel, titleLabel, durationLabel] {
-            label.font = SkeuoTheme.Font.darkRow()
+            label.font = SkeuoTheme.Font.darkRowBold()
             label.textColor = SkeuoTheme.Color.textOnDark
             label.translatesAutoresizingMaskIntoConstraints = false
             contentView.addSubview(label)
@@ -244,7 +246,7 @@ private final class DarkTrackCell: UITableViewCell {
         numberLabel.textAlignment = .right
         durationLabel.textAlignment = .right
 
-        indicatorView.image = SkeuoIcon.image(.playing, size: 18)
+        indicatorView.image = SkeuoIcon.image(.play, size: 16)
         indicatorView.tintColor = SkeuoTheme.Color.playingBlue
         indicatorView.contentMode = .scaleAspectFit
         indicatorView.translatesAutoresizingMaskIntoConstraints = false

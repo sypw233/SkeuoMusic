@@ -11,7 +11,8 @@ import Foundation
 @MainActor
 final class EqualizerPlayerEngine: PlayerEngine {
 
-    let events: AsyncStream<PlaybackEvent>
+    /// 每次访问返回一条新的流（多播）：多个页面同时订阅都能收到全部事件。
+    var events: AsyncStream<PlaybackEvent> { broadcaster.stream() }
     private(set) var state: PlaybackState = .idle
 
     var currentTrack: Track? { queue.current }
@@ -27,7 +28,7 @@ final class EqualizerPlayerEngine: PlayerEngine {
 
     var repeatMode: PlaybackQueue.RepeatMode { queue.repeatMode }
 
-    private let continuation: AsyncStream<PlaybackEvent>.Continuation
+    private let broadcaster = PlaybackEventBroadcaster()
     private let resolver: TrackSourceResolver
     private var queue = PlaybackQueue()
 
@@ -51,9 +52,6 @@ final class EqualizerPlayerEngine: PlayerEngine {
     private var endObserver: NSObjectProtocol?
 
     init(resolver: TrackSourceResolver) {
-        var captured: AsyncStream<PlaybackEvent>.Continuation?
-        self.events = AsyncStream { captured = $0 }
-        self.continuation = captured!
         self.resolver = resolver
 
         audioEngine.attach(playerNode)
@@ -125,7 +123,7 @@ final class EqualizerPlayerEngine: PlayerEngine {
                 try audioEngine.start()
                 return true
             } catch {
-                continuation.yield(.failed("音频引擎启动失败：\(error.localizedDescription)"))
+                broadcaster.send(.failed("音频引擎启动失败：\(error.localizedDescription)"))
                 return false
             }
         }
@@ -190,11 +188,11 @@ final class EqualizerPlayerEngine: PlayerEngine {
         guard let track = queue.current else { return }
 
         loadGeneration += 1
-        continuation.yield(.trackChanged(track))
+        broadcaster.send(.trackChanged(track))
         setState(.loading)
 
         guard let source = resolver.source(for: track.source) else {
-            continuation.yield(.failed("找不到可用的音乐来源"))
+            broadcaster.send(.failed("找不到可用的音乐来源"))
             setState(.idle)
             return
         }
@@ -212,10 +210,10 @@ final class EqualizerPlayerEngine: PlayerEngine {
             // 立刻推一次进度：播放器时长可能还没就绪，先用曲目自带的时长兜底。
             let total = currentDuration() ?? track.duration
             if total > 0 {
-                continuation.yield(.progress(elapsed: 0, duration: total))
+                broadcaster.send(.progress(elapsed: 0, duration: total))
             }
         } catch {
-            continuation.yield(.failed(error.localizedDescription))
+            broadcaster.send(.failed(error.localizedDescription))
             setState(.idle)
         }
     }
@@ -325,7 +323,7 @@ final class EqualizerPlayerEngine: PlayerEngine {
 
     private func setState(_ newState: PlaybackState) {
         state = newState
-        continuation.yield(.stateChanged(newState))
+        broadcaster.send(.stateChanged(newState))
     }
 
     // MARK: - 时间
@@ -367,7 +365,7 @@ final class EqualizerPlayerEngine: PlayerEngine {
         guard state == .playing || state == .paused else { return }
         let total = currentDuration() ?? queue.current?.duration ?? 0
         guard total > 0 else { return }
-        continuation.yield(.progress(elapsed: min(currentElapsed(), total), duration: total))
+        broadcaster.send(.progress(elapsed: min(currentElapsed(), total), duration: total))
     }
 
     private func refreshNowPlaying() {

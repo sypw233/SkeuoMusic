@@ -137,6 +137,8 @@ enum SkeuoTheme {
         static func rowTitle() -> UIFont { named("Helvetica", size: 17, fallback: .regular) }
         static func rowDetail() -> UIFont { named("Helvetica", size: 13, fallback: .regular) }
         static func darkRow() -> UIFont { named("Helvetica", size: 17, fallback: .regular) }
+        /// 深色曲目列表用：官方截图里是偏粗的白字。
+        static func darkRowBold() -> UIFont { named("Helvetica-Bold", size: 17, fallback: .bold) }
         static func control() -> UIFont { named("Helvetica-Bold", size: 13, fallback: .bold) }
         static func tabLabel() -> UIFont { named("Helvetica", size: 10, fallback: .regular) }
         static func timeLabel() -> UIFont { named("Helvetica-Bold", size: 13, fallback: .bold) }

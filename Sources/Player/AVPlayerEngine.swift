@@ -5,7 +5,7 @@ import Foundation
 @MainActor
 final class AVPlayerEngine: PlayerEngine {
 
-    let events: AsyncStream<PlaybackEvent>
+    var events: AsyncStream<PlaybackEvent> { broadcaster.stream() }
     private(set) var state: PlaybackState = .idle
 
     var currentTrack: Track? { queue.current }
@@ -21,7 +21,7 @@ final class AVPlayerEngine: PlayerEngine {
 
     var repeatMode: PlaybackQueue.RepeatMode { queue.repeatMode }
 
-    private let continuation: AsyncStream<PlaybackEvent>.Continuation
+    private let broadcaster = PlaybackEventBroadcaster()
     private let player = AVPlayer()
     private let resolver: TrackSourceResolver
     private var queue = PlaybackQueue()
@@ -29,9 +29,7 @@ final class AVPlayerEngine: PlayerEngine {
     private var endObserver: NSObjectProtocol?
 
     init(resolver: TrackSourceResolver) {
-        var captured: AsyncStream<PlaybackEvent>.Continuation?
-        self.events = AsyncStream { captured = $0 }
-        self.continuation = captured!
+
         self.resolver = resolver
 
         AudioSessionController.activate()
@@ -98,11 +96,11 @@ final class AVPlayerEngine: PlayerEngine {
     private func loadCurrent() async {
         guard let track = queue.current else { return }
 
-        continuation.yield(.trackChanged(track))
+        broadcaster.send(.trackChanged(track))
         setState(.loading)
 
         guard let source = resolver.source(for: track.source) else {
-            continuation.yield(.failed("找不到可用的音乐来源"))
+            broadcaster.send(.failed("找不到可用的音乐来源"))
             setState(.idle)
             return
         }
@@ -119,10 +117,10 @@ final class AVPlayerEngine: PlayerEngine {
             let itemDuration = item.duration.seconds
             let total = (itemDuration.isFinite && itemDuration > 0) ? itemDuration : track.duration
             if total > 0 {
-                continuation.yield(.progress(elapsed: 0, duration: total))
+                broadcaster.send(.progress(elapsed: 0, duration: total))
             }
         } catch {
-            continuation.yield(.failed(error.localizedDescription))
+            broadcaster.send(.failed(error.localizedDescription))
             setState(.idle)
         }
     }
@@ -138,7 +136,7 @@ final class AVPlayerEngine: PlayerEngine {
 
     private func setState(_ newState: PlaybackState) {
         state = newState
-        continuation.yield(.stateChanged(newState))
+        broadcaster.send(.stateChanged(newState))
     }
 
     private func refreshNowPlaying() {
@@ -179,7 +177,7 @@ final class AVPlayerEngine: PlayerEngine {
                     ? itemDuration
                     : (self.queue.current?.duration ?? 0)
                 guard elapsed.isFinite, total > 0 else { return }
-                self.continuation.yield(.progress(elapsed: max(0, elapsed), duration: total))
+                self.broadcaster.send(.progress(elapsed: max(0, elapsed), duration: total))
             }
         }
     }
