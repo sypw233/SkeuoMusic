@@ -209,9 +209,13 @@ final class EqualizerPlayerEngine: PlayerEngine {
             setState(.paused)
             refreshNowPlaying()
             // 立刻推一次进度：播放器时长可能还没就绪，先用曲目自带的时长兜底。
-            let total = currentDuration() ?? track.duration
-            if total > 0 {
-                broadcaster.send(.progress(elapsed: 0, duration: total))
+            if isLiveStream {
+                broadcaster.send(.progress(elapsed: 0, duration: 0))
+            } else {
+                let total = currentDuration() ?? track.duration
+                if total > 0 {
+                    broadcaster.send(.progress(elapsed: 0, duration: total))
+                }
             }
         } catch {
             broadcaster.send(.failed(error.localizedDescription))
@@ -342,6 +346,13 @@ final class EqualizerPlayerEngine: PlayerEngine {
         return seconds.isFinite ? max(0, seconds) : 0
     }
 
+    /// 直播电台：走纯 AVPlayer 且拿不到有限时长。
+    private var isLiveStream: Bool {
+        guard !isUsingAudioEngine, let item = streamPlayer.currentItem else { return false }
+        let seconds = item.duration.seconds
+        return !seconds.isFinite || seconds <= 0
+    }
+
     private func currentDuration() -> TimeInterval? {
         if isUsingAudioEngine, let file = audioFile {
             return Double(file.length) / file.processingFormat.sampleRate
@@ -364,6 +375,10 @@ final class EqualizerPlayerEngine: PlayerEngine {
 
     private func emitProgress() {
         guard state == .playing || state == .paused else { return }
+        if isLiveStream {
+            broadcaster.send(.progress(elapsed: currentElapsed(), duration: 0))
+            return
+        }
         let total = currentDuration() ?? queue.current?.duration ?? 0
         guard total > 0 else { return }
         broadcaster.send(.progress(elapsed: min(currentElapsed(), total), duration: total))

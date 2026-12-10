@@ -47,11 +47,14 @@ final class PlaylistsViewController: SkeuoTablePageViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         reloadPlaylists()
+        // 只在换歌时刷新：进度事件每 0.5 秒一次，跟着它重建整张表会把页面刷得发抖。
         eventTask?.cancel()
         eventTask = Task { @MainActor [weak self] in
             guard let self else { return }
-            for await _ in self.engine.events {
-                self.reloadPlaylists()
+            for await event in self.engine.events {
+                if case .trackChanged = event {
+                    self.reloadPlaylists()
+                }
             }
         }
     }

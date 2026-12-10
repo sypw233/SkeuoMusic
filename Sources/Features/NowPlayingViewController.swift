@@ -367,10 +367,15 @@ final class NowPlayingViewController: SkeuoViewController, UIGestureRecognizerDe
             playPauseButton.setIcon(state == .playing ? .pause : .play)
         case .progress(let elapsed, let duration):
             guard !isScrubbing else { return }
+            // 直播电台没有时长：收起搓擦条和剩余时间，只留已播时间。
+            let isLive = duration <= 0
+            progressSlider.isHidden = isLive
+            remainingLabel.isHidden = isLive
+            elapsedLabel.text = Self.format(elapsed)
+            guard !isLive else { return }
             progressSlider.minimumValue = 0
             progressSlider.maximumValue = Float(duration)
             progressSlider.value = Float(elapsed)
-            elapsedLabel.text = Self.format(elapsed)
             remainingLabel.text = "-\(Self.format(max(duration - elapsed, 0)))"
         case .failed(let message):
             messageLabel.text = message
@@ -394,6 +399,8 @@ final class NowPlayingViewController: SkeuoViewController, UIGestureRecognizerDe
         }
 
         progressSlider.value = 0
+        progressSlider.isHidden = false
+        remainingLabel.isHidden = false
         elapsedLabel.text = "0:00"
         remainingLabel.text = "-0:00"
         messageLabel.isHidden = true
