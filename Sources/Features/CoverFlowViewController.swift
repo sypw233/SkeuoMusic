@@ -193,7 +193,6 @@ final class CoverFlowViewController: SkeuoViewController, UIScrollViewDelegate {
         coverSize = side
         spacing = gap
 
-        let top = max(0, (height - total) / 2)
         for (index, container) in itemViews.enumerated() {
             container.bounds = CGRect(x: 0, y: 0, width: side, height: total)
             container.center = CGPoint(x: CGFloat(index) * gap + side / 2, y: top + total / 2)
