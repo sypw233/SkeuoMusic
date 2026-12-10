@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// 流媒体缓存：把「有明确长度」的网络音频下载成临时文件，
 /// 这样它就能和本地文件一样走「AVAudioPlayerNode → 均衡器 → 主混音」这条链路。

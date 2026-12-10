@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// 流媒体来源：用户自己添加的音频直链（http / https），保存在 UserDefaults。
 /// 播放走 AVPlayer（AVAudioFile 读不了网络流），所以引擎会按 `isStreaming` 分流。
