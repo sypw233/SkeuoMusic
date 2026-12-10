@@ -10,10 +10,23 @@ final class PerfProbe {
     private(set) var firstFrameMilliseconds: Double = 0
     private(set) var frameCount = 0
 
-    private let processStart = ProcessInfo.processInfo.systemUptime
+    /// 进程真正的启动时刻（含 dyld 与静态初始化），从内核取，不是从某个类初始化开始算。
+    private let processStart = PerfProbe.kernelProcessStartUptime() ?? ProcessInfo.processInfo.systemUptime
     private var displayLink: CADisplayLink?
     private var windowStart: CFTimeInterval = 0
     private weak var reportLabel: UILabel?
+
+    /// 用 sysctl 拿进程 p_starttime，换算到与 `systemUptime` 同一时基，这样首帧耗时含启动前的时间。
+    private static func kernelProcessStartUptime() -> TimeInterval? {
+        var info = kinfo_proc()
+        var size = MemoryLayout<kinfo_proc>.stride
+        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+        guard sysctl(&mib, 4, &info, &size, nil, 0) == 0 else { return nil }
+        let start = info.kp_proc.p_starttime
+        let startEpoch = Double(start.tv_sec) + Double(start.tv_usec) / 1_000_000
+        let bootEpoch = Date().timeIntervalSince1970 - ProcessInfo.processInfo.systemUptime
+        return startEpoch - bootEpoch
+    }
 
     var isEnabled: Bool {
         ProcessInfo.processInfo.arguments.contains("--perf-probe")
@@ -46,7 +59,7 @@ final class PerfProbe {
         view.addSubview(label)
         NSLayoutConstraint.activate([
             label.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 4),
-            label.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -2)
+            label.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -40)
         ])
         reportLabel = label
     }

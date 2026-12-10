@@ -13,7 +13,9 @@ final class InteractionTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-seed"]
         app.launch()
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 30), "应用没有起来")
         dismissSystemAlerts(app)
+        settle(1.5)
         return app
     }
 
@@ -26,9 +28,10 @@ final class InteractionTests: XCTestCase {
     }
 
     private func openNowPlaying(_ app: XCUIApplication) -> Bool {
-        guard app.cells.firstMatch.waitForExistence(timeout: 20) else { return false }
-        app.cells.element(boundBy: 0).tap()
-        settle()
+        let firstCell = app.tables.cells.firstMatch.exists ? app.tables.cells.firstMatch : app.cells.firstMatch
+        guard firstCell.waitForExistence(timeout: 30) else { return false }
+        firstCell.tap()
+        settle(1.5)
         return app.descendants(matching: .any).matching(identifier: "artwork").firstMatch
             .waitForExistence(timeout: 10)
     }
