@@ -17,12 +17,18 @@ struct StreamSource: TrackSource {
         let url: String
     }
 
-    /// 内置示例电台：公开可听的 MP3 直链，点一下就能试流媒体链路。
+    /// 内置示例电台：公开可听的直链，点一下就能试流媒体链路。
+    /// 2026-12-10 实测（HTTP 200 + audio/mpeg|aac + icy-name）：SomaFM 四台、Radio Paradise 三台、
+    /// WALM Classic Vinyl 均可拉流；SomaFM 会 302 到带 _ic2 参数的同一地址，播放器自动跟随。
     static let builtInStations: [(title: String, url: String)] = [
         ("SomaFM · Groove Salad", "https://ice1.somafm.com/groovesalad-128-mp3"),
         ("SomaFM · Drone Zone", "https://ice1.somafm.com/dronezone-128-mp3"),
         ("SomaFM · Indie Pop Rocks", "https://ice1.somafm.com/indiepop-128-mp3"),
-        ("SomaFM · Lush", "https://ice1.somafm.com/lush-128-mp3")
+        ("SomaFM · Lush", "https://ice1.somafm.com/lush-128-mp3"),
+        ("Radio Paradise · Main", "https://stream.radioparadise.com/mp3-128"),
+        ("Radio Paradise · Mellow", "https://stream.radioparadise.com/mellow-128"),
+        ("Radio Paradise · Rock", "https://stream.radioparadise.com/rock-128"),
+        ("WALM · Classic Vinyl", "https://icecast.walmradio.com:8443/classic")
     ]
 
     private let defaults: UserDefaults

@@ -34,6 +34,13 @@ final class StreamSourceTests: XCTestCase {
         }
     }
 
+    /// 内置电台要有多个来源：单一电台封了某个地区时还能用。
+    func testBuiltInStationsCoverMultipleHosts() {
+        let hosts = Set(StreamSource.builtInStations.compactMap { URL(string: $0.url)?.host })
+        XCTAssertGreaterThanOrEqual(hosts.count, 3, "内置电台只有一个来源：\(hosts)")
+        XCTAssertEqual(StreamSource.builtInStations.count, Set(StreamSource.builtInStations.map(\.url)).count)
+    }
+
     func testParsesM3U() {
         let text = """
         #EXTM3U
