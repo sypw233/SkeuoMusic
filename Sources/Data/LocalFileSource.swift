@@ -11,8 +11,9 @@ struct LocalFileSource: TrackSource, Sendable {
         "mp3", "m4a", "aac", "wav", "aiff", "aif", "flac", "alac", "caf", "mp4"
     ]
 
-    /// 同时读取标签的文件数上限：既能并行，又不会一次打开太多文件。
-    private static let concurrentReads = 8
+    /// 同时读取标签的文件数上限：读标签是 I/O 密集型，开得宽一点整体更快，
+    /// 又不会一次打开太多文件把内存顶起来。
+    private static let concurrentReads = 16
 
     init(directory: URL = LocalFileSource.defaultDirectory) {
         self.directory = directory

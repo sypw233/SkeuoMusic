@@ -190,6 +190,9 @@ final class NowPlayingViewController: SkeuoViewController, UIGestureRecognizerDe
         transportRow.translatesAutoresizingMaskIntoConstraints = false
         controlBand.addSubview(transportRow)
 
+        playPauseButton.accessibilityIdentifier = "play-pause"
+        applyPlayPauseIcon(for: engine.state)
+
         // AirPlay：系统路由选择器叠在自绘按钮上，外观由我们控制，点击仍然走系统选择器。
         routePicker.translatesAutoresizingMaskIntoConstraints = false
         routePicker.alpha = 0.02
@@ -364,7 +367,7 @@ final class NowPlayingViewController: SkeuoViewController, UIGestureRecognizerDe
         case .trackChanged(let track):
             refreshTrack(track)
         case .stateChanged(let state):
-            playPauseButton.setIcon(state == .playing ? .pause : .play)
+            applyPlayPauseIcon(for: state)
         case .progress(let elapsed, let duration):
             guard !isScrubbing else { return }
             // 直播电台没有时长：收起搓擦条和剩余时间，只留已播时间。
@@ -380,12 +383,24 @@ final class NowPlayingViewController: SkeuoViewController, UIGestureRecognizerDe
         case .failed(let message):
             messageLabel.text = message
             messageLabel.isHidden = false
+            // 播不了的地址不该留着一个假的进度：时间归零、搓擦条回起点。
+            elapsedLabel.text = "0:00"
+            remainingLabel.text = "-0:00"
+            progressSlider.value = 0
         }
+    }
+
+    /// 播放键的图标和无障碍标签一起换：界面走查靠标签断言「真的在播」，而不是只看时间数字。
+    private func applyPlayPauseIcon(for state: PlaybackState) {
+        let playing = state == .playing
+        playPauseButton.setIcon(playing ? .pause : .play)
+        playPauseButton.accessibilityLabel = playing ? "暂停" : "播放"
+        playPauseButton.accessibilityValue = playing ? "正在播放" : "已暂停"
     }
 
     private func refreshFromEngine() {
         refreshTrack(engine.currentTrack)
-        playPauseButton.setIcon(engine.state == .playing ? .pause : .play)
+        applyPlayPauseIcon(for: engine.state)
         refreshModeButtons()
     }
 

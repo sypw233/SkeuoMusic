@@ -54,4 +54,64 @@ final class LibraryImportPerformanceTests: XCTestCase {
         XCTAssertEqual(albums.count, 200)
         XCTAssertLessThan(elapsed, 1.0, "聚合超过 1 秒：\(elapsed) 秒")
     }
+
+    /// 真实文件扫描：往临时目录写 1000 个小 WAV，再走 LocalFileSource 的
+    /// 「列目录 → 并行读标签 → 读时长 → 排序」整条链路计时——这才是「1000 首歌 5 秒导完」的真口径。
+    func testScanningThousandRealFilesIsUnderFiveSeconds() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("import-perf-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let wav = Self.silentWav(seconds: 0.5, sampleRate: 8000)
+        for index in 0..<1000 {
+            let url = directory.appendingPathComponent(String(format: "song-%04d.wav", index))
+            try wav.write(to: url)
+        }
+
+        let source = LocalFileSource(directory: directory)
+        let started = Date()
+        let tracks = try await source.fetchTracks()
+        let elapsed = Date().timeIntervalSince(started)
+
+        print("1000 个真实文件扫描导入耗时：\(String(format: "%.3f", elapsed)) 秒")
+        XCTAssertEqual(tracks.count, 1000, "扫描出来的曲目数不对")
+        XCTAssertLessThan(elapsed, 5.0, "1000 个真实文件导入超过 5 秒：\(elapsed) 秒")
+    }
+
+    /// 16 位单声道静音 WAV：AVURLAsset 认得，时长读得出来，体积也小。
+    private static func silentWav(seconds: Double, sampleRate: Int) -> Data {
+        let frames = Int(seconds * Double(sampleRate))
+        let bytesPerSample = 2
+        let dataSize = frames * bytesPerSample
+
+        var data = Data()
+        func appendASCII(_ text: String) {
+            data.append(contentsOf: Array(text.utf8))
+        }
+        func appendUInt32(_ value: UInt32) {
+            var little = value.littleEndian
+            withUnsafeBytes(of: &little) { data.append(contentsOf: Array($0)) }
+        }
+        func appendUInt16(_ value: UInt16) {
+            var little = value.littleEndian
+            withUnsafeBytes(of: &little) { data.append(contentsOf: Array($0)) }
+        }
+
+        appendASCII("RIFF")
+        appendUInt32(UInt32(36 + dataSize))
+        appendASCII("WAVE")
+        appendASCII("fmt ")
+        appendUInt32(16)
+        appendUInt16(1)
+        appendUInt16(1)
+        appendUInt32(UInt32(sampleRate))
+        appendUInt32(UInt32(sampleRate * bytesPerSample))
+        appendUInt16(UInt16(bytesPerSample))
+        appendUInt16(16)
+        appendASCII("data")
+        appendUInt32(UInt32(dataSize))
+        data.append(Data(count: dataSize))
+        return data
+    }
 }

@@ -173,16 +173,21 @@ final class CoverFlowViewController: SkeuoViewController, UIScrollViewDelegate {
         }
     }
 
-    /// 尺寸随屏幕走：封面边长取可用高度的六成、屏宽的七成，间距比边长窄，封面之间才会互相压住。
+    /// 尺寸随屏幕走：封面边长取可用高度的七成多、屏宽的八成，间距比边长窄，封面之间才会互相压住。
     private func layoutCovers() {
         let height = scrollView.bounds.height
         let width = scrollView.bounds.width
         guard height > 1, width > 1, !itemViews.isEmpty else { return }
 
-        let side = max(120, min(height * 0.62, width * 0.72))
-        let gap = side * 0.6
-        let reflectionHeight = side * 0.45
+        let side = max(120, min(height * 0.74, width * 0.80))
+        // 封面放大后间距跟着收窄一点，两侧的封面才不会被挤出屏幕外。
+        let gap = side * 0.52
+        let reflectionHeight = side * 0.42
         let total = side + 2 + reflectionHeight
+        // 倒影是渐隐的，视觉上只算一半高：按这个「看得见的高度」居中，上下留白才对称，
+        // 否则下面会空出一大块（几何居中会把渐隐掉的那半截也算进重心）。
+        let visible = side + 2 + reflectionHeight * 0.5
+        let top = max(0, min((height - visible) / 2, height - total))
         let previousSpacing = spacing
         let previousSize = coverSize
         coverSize = side

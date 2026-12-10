@@ -50,6 +50,7 @@ final class EqualizerPlayerEngine: PlayerEngine {
     private let streamPlayer = AVPlayer()
     private var timeObserver: Any?
     private var endObserver: NSObjectProtocol?
+    private var statusObservation: NSKeyValueObservation?
 
     init(resolver: TrackSourceResolver) {
         self.resolver = resolver
@@ -73,6 +74,7 @@ final class EqualizerPlayerEngine: PlayerEngine {
         if let endObserver {
             NotificationCenter.default.removeObserver(endObserver)
         }
+        statusObservation?.invalidate()
     }
 
     // MARK: - 对外接口
@@ -291,6 +293,31 @@ final class EqualizerPlayerEngine: PlayerEngine {
         item.preferredForwardBufferDuration = 8
         streamPlayer.replaceCurrentItem(with: item)
         observeEnd(of: item)
+        observeStatus(of: item)
+    }
+
+    /// 流媒体地址播不了时 AVPlayer 只会把 item 标成 failed、不会发通知，
+    /// 所以这里直接盯状态：一旦失败就把原因抛给界面，页面不再僵在假进度上。
+    private func observeStatus(of item: AVPlayerItem) {
+        statusObservation?.invalidate()
+        statusObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
+            guard item.status == .failed else { return }
+            let reason = Self.failureReason(of: item)
+            Task { @MainActor [weak self] in
+                self?.handleStreamFailure(reason: reason)
+            }
+        }
+    }
+
+    private nonisolated static func failureReason(of item: AVPlayerItem) -> String {
+        (item.error as NSError?)?.localizedDescription ?? "这个地址播不了"
+    }
+
+    private func handleStreamFailure(reason: String) {
+        guard !isUsingAudioEngine else { return }
+        broadcaster.send(.failed("流媒体播放失败：\(reason)"))
+        streamPlayer.pause()
+        setState(.idle)
     }
 
     private func clearStreamCache() {
@@ -311,6 +338,8 @@ final class EqualizerPlayerEngine: PlayerEngine {
     private func stopStream() {
         streamPlayer.pause()
         streamPlayer.replaceCurrentItem(with: nil)
+        statusObservation?.invalidate()
+        statusObservation = nil
         if let endObserver {
             NotificationCenter.default.removeObserver(endObserver)
             self.endObserver = nil
@@ -375,6 +404,11 @@ final class EqualizerPlayerEngine: PlayerEngine {
 
     private func emitProgress() {
         guard state == .playing || state == .paused else { return }
+        // 兜底：KVO 没接住时（例如 item 是后来才换成失败的），每半秒再看一眼。
+        if !isUsingAudioEngine, let item = streamPlayer.currentItem, item.status == .failed {
+            handleStreamFailure(reason: Self.failureReason(of: item))
+            return
+        }
         if isLiveStream {
             broadcaster.send(.progress(elapsed: currentElapsed(), duration: 0))
             return

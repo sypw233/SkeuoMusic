@@ -288,30 +288,56 @@ final class ScreenshotTests: XCTestCase {
         }
         XCTAssertTrue(app.cells.element(boundBy: 0).waitForExistence(timeout: 10), "流媒体列表是空的")
 
-        let first = app.cells.element(boundBy: 0)
-        XCTAssertTrue(first.waitForExistence(timeout: 10), "列表里没有电台")
-        first.tap()
+        // 前面用例可能留下「Demo Radio」这种播不了的假地址；这里只点内置电台，
+        // 否则「已播时间不是 0:00」就会被一条失败地址骗过去。
+        let predicate = NSPredicate(format: "label CONTAINS[c] %@", "SomaFM")
+        let builtIn = [
+            app.cells.matching(predicate).firstMatch,
+            app.staticTexts.matching(predicate).firstMatch
+        ].first { $0.exists }
+        let target = builtIn ?? app.cells.element(boundBy: 0)
+        XCTAssertTrue(target.waitForExistence(timeout: 10), "列表里没有电台")
+        target.tap()
         settle()
 
         let artwork = app.descendants(matching: .any).matching(identifier: "artwork").firstMatch
         guard artwork.waitForExistence(timeout: 15) else {
             return XCTFail("没有进入正在播放页")
         }
-        // 等几秒让音频真正开始流。
-        Thread.sleep(forTimeInterval: 8)
-        artwork.tap()
-        settle()
 
+        // 真播的判据：播放键变成「暂停」，且已播时间真的往前走了。
+        let playPause = app.buttons["play-pause"].firstMatch
         let elapsed = app.descendants(matching: .any).matching(identifier: "elapsed").firstMatch
         guard elapsed.waitForExistence(timeout: 10) else {
             return XCTFail("找不到已播时间标签")
         }
-        let text = elapsed.label
-        print("流媒体已播时间：\(text)")
-        if text == "0:00" {
-            throw XCTSkip("CI 网络访问不到示例电台，流媒体真实播放未验证（已播时间仍是 0:00）")
+
+        var seconds = 0
+        var isPlaying = false
+        let deadline = Date().addingTimeInterval(25)
+        while Date() < deadline {
+            isPlaying = playPause.exists && playPause.label == "暂停"
+            seconds = Self.seconds(from: elapsed.label)
+            if isPlaying, seconds >= 3 { break }
+            Thread.sleep(forTimeInterval: 1.0)
         }
+
+        print("流媒体：播放键=\(playPause.exists ? playPause.label : "无")，已播时间=\(elapsed.label)")
+        guard isPlaying, seconds >= 3 else {
+            throw XCTSkip("CI 网络拉不到内置电台，流媒体真实播放未验证（播放键=\(playPause.label)，已播=\(elapsed.label)）")
+        }
+
+        // 点封面展开更多控制，截图里能同时看到搓擦条、图标行和正在走的进度。
+        artwork.tap()
+        settle()
         capture("11-stream-playing", app: app)
+    }
+
+    /// 把「3:07」这类时间文字换成秒数，判据才写得出来。
+    private static func seconds(from label: String) -> Int {
+        let parts = label.split(separator: ":").compactMap { Int($0) }
+        guard parts.count == 2 else { return 0 }
+        return parts[0] * 60 + parts[1]
     }
 
     /// 性能实测一：冷启动耗时。数值会出现在 CI 的测试日志里。
