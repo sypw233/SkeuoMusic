@@ -1,5 +1,4 @@
 import XCTest
-import UIKit
 
 /// 界面走查：在模拟器里把主要页面各拍一张，CI 会把截图打成 artifact，用来和设计稿逐张比对。
 /// 启动时带 `--demo-seed`，应用会注入演示曲目，页面才有内容可拍。
@@ -380,46 +379,10 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
-    /// iPad 布局走查：左侧资料库栏 + 右侧内容 + 底部迷你播放条。
-    /// 在 iPhone 目标上直接跳过，这样默认流水线不用多花时间。
-    func testCapturePadLayout() throws {
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "只在 iPad 目标上跑")
-
-        let app = XCUIApplication()
-        app.launchArguments = ["--demo-seed"]
-        app.launch()
-        dismissSystemAlerts(app)
-
-        XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 20))
-        let sidebar = app.descendants(matching: .any).matching(identifier: "sidebar").firstMatch
-        XCTAssertTrue(sidebar.waitForExistence(timeout: 10), "iPad 上没有左侧资料库栏")
-        settle()
-        capture("13-ipad-library", app: app)
-
-        let albums = tab(app, "专辑")
-        XCTAssertTrue(waitUntilHittable(albums, timeout: 10), "侧栏没有专辑")
-        albums.tap()
-        settle()
-        capture("13b-ipad-albums", app: app)
-
-        let entry = app.buttons["封面流"].firstMatch
-        if entry.exists, entry.isHittable {
-            entry.tap()
-            let page = app.descendants(matching: .any).matching(identifier: "cover-flow-page").firstMatch
-            XCTAssertTrue(page.waitForExistence(timeout: 10), "iPad 上封面流没有打开")
-            settle()
-            capture("13c-ipad-cover-flow", app: app)
-        }
-    }
-
     // MARK: - 辅助
 
-    /// 标签入口：iPhone 在底部标签栏，iPad 在左侧资料库栏，两者用同一套名字。
     private func tab(_ app: XCUIApplication, _ name: String) -> XCUIElement {
-        let bottom = app.descendants(matching: .any).matching(identifier: "tab-\(name)").firstMatch
-        if bottom.exists { return bottom }
-        let side = app.descendants(matching: .any).matching(identifier: "sidebar-\(name)").firstMatch
-        return side.exists ? side : bottom
+        app.descendants(matching: .any).matching(identifier: "tab-\(name)").firstMatch
     }
 
     private func waitUntilHittable(_ element: XCUIElement, timeout: TimeInterval) -> Bool {

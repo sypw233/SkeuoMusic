@@ -10,6 +10,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         options connectionOptions: UIScene.ConnectionOptions
     ) {
         guard let windowScene = scene as? UIWindowScene else { return }
+        PerfProbe.shared.mark("scene")
         let window = UIWindow(windowScene: windowScene)
         window.rootViewController = RootTabBarController()
         window.makeKeyAndVisible()

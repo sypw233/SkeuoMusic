@@ -9,6 +9,8 @@ final class PerfProbe {
 
     private(set) var firstFrameMilliseconds: Double = 0
     private(set) var frameCount = 0
+    /// 启动各阶段耗时（毫秒，自进程启动算起），用来定位冷启动慢在哪一段。
+    private(set) var stages: [(name: String, milliseconds: Double)] = []
 
     /// 进程真正的启动时刻（含 dyld 与静态初始化），从内核取，不是从某个类初始化开始算。
     private let processStart = PerfProbe.kernelProcessStartUptime() ?? ProcessInfo.processInfo.systemUptime
@@ -30,6 +32,13 @@ final class PerfProbe {
 
     var isEnabled: Bool {
         ProcessInfo.processInfo.arguments.contains("--perf-probe")
+    }
+
+    /// 记一个启动阶段：调用处只管打点，报告里按顺序输出。
+    func mark(_ name: String) {
+        guard isEnabled else { return }
+        let ms = (ProcessInfo.processInfo.systemUptime - processStart) * 1000
+        stages.append((name, ms))
     }
 
     /// 首帧上屏时调用（只记第一次），随后自动开始 6 秒采样。
@@ -94,9 +103,17 @@ final class PerfProbe {
         displayLink = nil
         let elapsed = max(0.001, CACurrentMediaTime() - windowStart)
         let fps = Double(frameCount) / elapsed
+        let stageText = stages
+            .map { String(format: "%@=%.0f", $0.name, $0.milliseconds) }
+            .joined(separator: " ")
         reportLabel?.text = String(
-            format: "first-frame=%.0fms fps=%.0f window=%.1fs screen-max=%dHz frames=%d",
-            firstFrameMilliseconds, fps, elapsed, UIScreen.main.maximumFramesPerSecond, frameCount
+            format: "first-frame=%.0fms %@ fps=%.0f window=%.1fs screen-max=%dHz frames=%d",
+            firstFrameMilliseconds,
+            stageText.isEmpty ? "stages=none" : stageText,
+            fps,
+            elapsed,
+            UIScreen.main.maximumFramesPerSecond,
+            frameCount
         )
     }
 }

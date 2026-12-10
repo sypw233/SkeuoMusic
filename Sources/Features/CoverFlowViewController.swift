@@ -28,6 +28,8 @@ final class CoverFlowViewController: SkeuoViewController, UIScrollViewDelegate {
     private var coverSize: CGFloat = 200
     private var spacing: CGFloat = 120
     private var centeredIndex = 0
+    /// 上一次排版时的滚动区尺寸：尺寸没变就不再重排，避免在 viewDidLayoutSubviews 里反复触发新一轮布局。
+    private var laidOutSize: CGSize = .zero
 
     init(albums: [(name: String, artist: String, tracks: [Track])], engine: PlayerEngine) {
         self.albums = albums.map { Album(name: $0.name, artist: $0.artist, tracks: $0.tracks) }
@@ -107,12 +109,16 @@ final class CoverFlowViewController: SkeuoViewController, UIScrollViewDelegate {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        guard scrollView.bounds.size != laidOutSize else { return }
+        laidOutSize = scrollView.bounds.size
         layoutCovers()
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        layoutCovers()
+        laidOutSize = .zero
+        view.setNeedsLayout()
+        view.layoutIfNeeded()
         updateTitles()
     }
 
@@ -134,18 +140,24 @@ final class CoverFlowViewController: SkeuoViewController, UIScrollViewDelegate {
             cover.tag = 1
             container.addSubview(cover)
 
-            // 倒影：同一张图上下翻转，再用一层从白到透明的渐变做蒙版，越往下越淡。
-            let reflection = UIImageView()
-            reflection.contentMode = .scaleAspectFill
+            // 倒影：外层容器只露出封面下方一小截并带从白到透明的渐变蒙版，
+            // 内层放整幅上下翻转后的图并顶对齐——露出来的正好是原图最底下那一截。
+            let reflection = UIView()
             reflection.clipsToBounds = true
             reflection.tag = 2
-            reflection.alpha = 0.38
+            reflection.alpha = 0.42
             let fade = CAGradientLayer()
             fade.colors = [UIColor.white.cgColor, UIColor.clear.cgColor]
             fade.startPoint = CGPoint(x: 0.5, y: 0)
             fade.endPoint = CGPoint(x: 0.5, y: 1)
             reflection.layer.mask = fade
             container.addSubview(reflection)
+
+            let mirrored = UIImageView()
+            mirrored.contentMode = .scaleAspectFill
+            mirrored.clipsToBounds = true
+            mirrored.tag = 3
+            reflection.addSubview(mirrored)
 
             scrollView.addSubview(container)
             itemViews.append(container)
@@ -155,35 +167,42 @@ final class CoverFlowViewController: SkeuoViewController, UIScrollViewDelegate {
                 let image = await ArtworkProvider.shared.artwork(for: first)
                 guard !Task.isCancelled, let container, let image else { return }
                 (container.viewWithTag(1) as? UIImageView)?.image = image
-                (container.viewWithTag(2) as? UIImageView)?.image = image.flippedVertically()
+                (container.viewWithTag(3) as? UIImageView)?.image = image.flippedVertically()
             }
             artworkTasks.append(task)
         }
     }
 
-    /// 尺寸随屏幕走：封面边长取可用高度的一半左右，间距比边长窄，封面之间才会互相压住。
+    /// 尺寸随屏幕走：封面边长取可用高度的六成、屏宽的七成，间距比边长窄，封面之间才会互相压住。
     private func layoutCovers() {
         let height = scrollView.bounds.height
         let width = scrollView.bounds.width
         guard height > 1, width > 1, !itemViews.isEmpty else { return }
 
-        let side = max(120, min(height * 0.56, width * 0.62))
-        let gap = side * 0.62
+        let side = max(120, min(height * 0.62, width * 0.72))
+        let gap = side * 0.6
+        let reflectionHeight = side * 0.45
+        let total = side + 2 + reflectionHeight
         let previousSpacing = spacing
         let previousSize = coverSize
         coverSize = side
         spacing = gap
 
-        let top = max(0, (height - side * 1.5) / 2)
+        let top = max(0, (height - total) / 2)
         for (index, container) in itemViews.enumerated() {
-            container.bounds = CGRect(x: 0, y: 0, width: side, height: side * 1.5)
-            container.center = CGPoint(x: CGFloat(index) * gap + side / 2, y: top + side * 0.75)
+            container.bounds = CGRect(x: 0, y: 0, width: side, height: total)
+            container.center = CGPoint(x: CGFloat(index) * gap + side / 2, y: top + total / 2)
 
             let cover = container.viewWithTag(1)
             cover?.frame = CGRect(x: 0, y: 0, width: side, height: side)
+
             let reflection = container.viewWithTag(2)
-            reflection?.frame = CGRect(x: 0, y: side + 2, width: side, height: side)
-            (reflection?.layer.mask as? CAGradientLayer)?.frame = CGRect(x: 0, y: 0, width: side, height: side)
+            reflection?.frame = CGRect(x: 0, y: side + 2, width: side, height: reflectionHeight)
+            (reflection?.layer.mask as? CAGradientLayer)?.frame = CGRect(
+                x: 0, y: 0, width: side, height: reflectionHeight
+            )
+            // 内层图保持整幅尺寸并顶对齐，容器负责裁掉下面多余的部分。
+            reflection?.viewWithTag(3)?.frame = CGRect(x: 0, y: 0, width: side, height: side)
         }
 
         scrollView.contentSize = CGSize(
