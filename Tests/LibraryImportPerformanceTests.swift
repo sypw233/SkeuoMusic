@@ -5,7 +5,7 @@ import XCTest
 final class LibraryImportPerformanceTests: XCTestCase {
 
     private struct StubSource: TrackSource {
-        let kind: TrackSourceKind = .local
+        let kind: TrackSourceKind = .localFile
         let count: Int
         func fetchTracks() async throws -> [Track] {
             (0..<count).map { index in
@@ -16,7 +16,7 @@ final class LibraryImportPerformanceTests: XCTestCase {
                     album: "Album \(index % 200)",
                     duration: TimeInterval(180 + index % 120),
                     artworkFileName: nil,
-                    source: .local,
+                    source: .localFile,
                     location: "song-\(index).mp3"
                 )
             }
