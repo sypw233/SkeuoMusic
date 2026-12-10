@@ -218,11 +218,11 @@ final class NowPlayingViewController: SkeuoViewController, UIGestureRecognizerDe
             morePanel.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             morePanel.trailingAnchor.constraint(equalTo: view.trailingAnchor),
 
-            indexLabel.topAnchor.constraint(equalTo: morePanel.topAnchor, constant: 12),
+            indexLabel.topAnchor.constraint(equalTo: morePanel.topAnchor, constant: 10),
             indexLabel.centerXAnchor.constraint(equalTo: morePanel.centerXAnchor),
 
             elapsedLabel.leadingAnchor.constraint(equalTo: morePanel.leadingAnchor, constant: 14),
-            elapsedLabel.topAnchor.constraint(equalTo: indexLabel.bottomAnchor, constant: 10),
+            elapsedLabel.topAnchor.constraint(equalTo: indexLabel.bottomAnchor, constant: 8),
             elapsedLabel.widthAnchor.constraint(equalToConstant: 56),
 
             remainingLabel.trailingAnchor.constraint(equalTo: morePanel.trailingAnchor, constant: -14),
@@ -234,7 +234,7 @@ final class NowPlayingViewController: SkeuoViewController, UIGestureRecognizerDe
             progressSlider.centerYAnchor.constraint(equalTo: elapsedLabel.centerYAnchor),
             progressSlider.heightAnchor.constraint(equalToConstant: 30),
 
-            iconRow.topAnchor.constraint(equalTo: elapsedLabel.bottomAnchor, constant: 4),
+            iconRow.topAnchor.constraint(equalTo: elapsedLabel.bottomAnchor, constant: 6),
             iconRow.leadingAnchor.constraint(equalTo: morePanel.leadingAnchor, constant: 34),
             iconRow.trailingAnchor.constraint(equalTo: morePanel.trailingAnchor, constant: -34),
             iconRow.heightAnchor.constraint(equalToConstant: 32),

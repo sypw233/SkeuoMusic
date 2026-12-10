@@ -26,7 +26,7 @@ enum SkeuoTheme {
 
         // 「其他音频控制」面板是盖在封面上的半透明深色蒙层，封面在后面隐约可见。
         static let morePanelGradient: [UIColor] = [
-            UIColor(hex: 0x1B2A3A, alpha: 0.84), UIColor(hex: 0x0A1016, alpha: 0.88)
+            UIColor(hex: 0x1B2A3A, alpha: 0.92), UIColor(hex: 0x0A1016, alpha: 0.95)
         ]
 
         // 导航栏上的圆角按钮
@@ -114,7 +114,7 @@ enum SkeuoTheme {
         static let minTouchTarget: CGFloat = 44
         static let controlBandHeight = SkeuoLayoutTokens.controlBandHeight
         static let volumeAreaHeight = SkeuoLayoutTokens.volumeAreaHeight
-        static let morePanelHeight: CGFloat = 78
+        static let morePanelHeight: CGFloat = 104
         static let ratingBarHeight: CGFloat = 44
         static let artworkThumbnailSize: CGFloat = 32
         /// 主页底部常驻的播放状态条高度。
