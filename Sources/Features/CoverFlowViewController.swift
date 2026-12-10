@@ -153,7 +153,7 @@ final class CoverFlowViewController: SkeuoViewController, UIScrollViewDelegate {
             guard let first = album.tracks.first else { continue }
             let task = Task { @MainActor [weak container] in
                 let image = await ArtworkProvider.shared.artwork(for: first)
-                guard !Task.isCancelled, let container else { return }
+                guard !Task.isCancelled, let container, let image else { return }
                 (container.viewWithTag(1) as? UIImageView)?.image = image
                 (container.viewWithTag(2) as? UIImageView)?.image = image.flippedVertically()
             }
