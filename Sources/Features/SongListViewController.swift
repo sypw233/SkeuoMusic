@@ -35,7 +35,7 @@ final class SongListViewController: SkeuoViewController {
         updateStatus()
 
         navBar.onBack = { [weak self] in
-            self?.dismiss(animated: true)
+            self?.goBack()
         }
     }
 

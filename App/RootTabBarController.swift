@@ -187,9 +187,11 @@ final class RootTabBarController: SkeuoViewController {
     }
 
     private func presentNowPlaying() {
+        // 正在播放页自己带一个推入栈：曲目列表、歌词都从它上面横向推进来，左缘可以滑回去。
         let nowPlaying = NowPlayingViewController(engine: environment.engine)
-        nowPlaying.modalPresentationStyle = .fullScreen
-        present(nowPlaying, animated: true)
+        let container = SkeuoNavigationContainer(rootViewController: nowPlaying)
+        container.modalPresentationStyle = .fullScreen
+        present(container, animated: true)
     }
 
     override func viewDidAppear(_ animated: Bool) {

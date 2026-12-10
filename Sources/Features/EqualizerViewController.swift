@@ -18,7 +18,7 @@ final class EqualizerViewController: SkeuoTablePageViewController {
         super.viewDidLoad()
 
         navBar.setBackVisible(true)
-        navBar.onBack = { [weak self] in self?.dismiss(animated: true) }
+        navBar.onBack = { [weak self] in self?.goBack() }
 
         registerStandardCell()
         tableView.dataSource = self

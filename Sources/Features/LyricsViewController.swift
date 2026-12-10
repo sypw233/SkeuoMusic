@@ -45,7 +45,7 @@ final class LyricsViewController: SkeuoViewController {
 
         navBar.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(navBar)
-        navBar.onBack = { [weak self] in self?.dismiss(animated: true) }
+        navBar.onBack = { [weak self] in self?.goBack() }
 
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         scrollView.showsVerticalScrollIndicator = false
@@ -197,6 +197,6 @@ final class LyricsViewController: SkeuoViewController {
     }
 
     @objc private func handleSwipeBack() {
-        dismiss(animated: true)
+        goBack()
     }
 }

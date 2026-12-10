@@ -15,4 +15,25 @@ class SkeuoViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = SkeuoTheme.Color.tableBackground
     }
+
+    /// 统一返回：在推入栈里就 pop（带横向动画），否则 dismiss。
+    func goBack() {
+        if let nav = navigationController, nav.viewControllers.count > 1 {
+            nav.popViewController(animated: true)
+        } else {
+            dismiss(animated: true)
+        }
+    }
+
+    /// 统一前进：已经在推入栈里就 push；否则包一层 SkeuoNavigationContainer 再呈现，
+    /// 这样从任何入口进来都能获得同一套横向动画与左缘返回手势。
+    func pushOrPresent(_ controller: UIViewController) {
+        if let nav = navigationController {
+            nav.pushViewController(controller, animated: true)
+            return
+        }
+        let container = SkeuoNavigationContainer(rootViewController: controller)
+        container.modalPresentationStyle = .fullScreen
+        present(container, animated: true)
+    }
 }

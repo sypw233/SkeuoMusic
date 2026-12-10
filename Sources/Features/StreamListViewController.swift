@@ -24,7 +24,7 @@ final class StreamListViewController: SkeuoTablePageViewController {
         super.viewDidLoad()
 
         navBar.setBackVisible(true)
-        navBar.onBack = { [weak self] in self?.dismiss(animated: true) }
+        navBar.onBack = { [weak self] in self?.goBack() }
         navBar.onAction = { [weak self] in self?.presentAdd() }
 
         registerStandardCell()

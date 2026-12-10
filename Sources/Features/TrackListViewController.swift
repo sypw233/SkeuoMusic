@@ -48,7 +48,7 @@ final class TrackListViewController: SkeuoViewController {
         refresh()
 
         navBar.onBack = { [weak self] in
-            self?.dismiss(animated: true)
+            self?.goBack()
         }
     }
 

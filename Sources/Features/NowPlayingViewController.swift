@@ -479,15 +479,28 @@ final class NowPlayingViewController: SkeuoViewController, UIGestureRecognizerDe
     @objc private func handleArtworkTap() {
         showsMoreControls.toggle()
         if let current = engine.currentTrack {
-            pingLikeButton.isActive = LikeStore.shared.isLiked(current.id)
+            let liked = LikeStore.shared.isLiked(current.id)
+            pingLikeButton.isActive = liked
+            pingLikeButton.accessibilityValue = liked ? "已喜欢" : "未喜欢"
         }
-        morePanel.isHidden = !showsMoreControls
-        morePanelHeightConstraint?.constant = showsMoreControls
-            ? SkeuoTheme.Metrics.morePanelHeight
-            : 0
+
+        let showing = showsMoreControls
+        if showing { morePanel.isHidden = false }
+        morePanelHeightConstraint?.constant = showing ? SkeuoTheme.Metrics.morePanelHeight : 0
         view.setNeedsLayout()
-        UIView.animate(withDuration: 0.25) { [weak self] in
-            self?.view.layoutIfNeeded()
+
+        // iOS 5 里这块是「帘子落下来」：高度和透明度一起动，250ms 缓出。
+        UIView.animate(
+            withDuration: 0.25,
+            delay: 0,
+            options: [.curveEaseOut, .beginFromCurrentState]
+        ) { [weak self] in
+            guard let self else { return }
+            self.morePanel.alpha = showing ? 1 : 0
+            self.view.layoutIfNeeded()
+        } completion: { [weak self] _ in
+            guard let self else { return }
+            self.morePanel.isHidden = !self.showsMoreControls
         }
     }
 
@@ -580,17 +593,12 @@ final class NowPlayingViewController: SkeuoViewController, UIGestureRecognizerDe
     }
 
     @objc private func handleLyricsSwipe() {
-        let controller = LyricsViewController(engine: engine)
-        controller.modalPresentationStyle = .fullScreen
-        present(controller, animated: true)
+        pushOrPresent(LyricsViewController(engine: engine))
     }
 
     private func presentTrackList(title: String? = nil) {
-        let controller = TrackListViewController(engine: engine, title: title)
-        controller.modalPresentationStyle = .fullScreen
-        // 自己已经被呈现时，从当前最上层呈现，避免 presentingViewController 为空导致点不动。
-        let presenter = presentedViewController ?? self
-        presenter.present(controller, animated: true)
+        // 曲目列表是从正在播放页横向推进来的，返回时横向滑回——和 2011 年一致。
+        pushOrPresent(TrackListViewController(engine: engine, title: title))
     }
 
     private static func format(_ time: TimeInterval) -> String {
