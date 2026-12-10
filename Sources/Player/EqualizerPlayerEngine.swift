@@ -58,7 +58,7 @@ final class EqualizerPlayerEngine: PlayerEngine {
         audioEngine.attach(eqNode)
         EqualizerController.shared.apply(to: eqNode)
 
-        AudioSessionController.activate()
+        // 音频会话推迟到第一次播放时再激活（见 AudioSessionController.activateIfNeeded）。
         setupStreamObservers()
     }
 
@@ -110,6 +110,7 @@ final class EqualizerPlayerEngine: PlayerEngine {
 
     /// 启动音频引擎；失败时换一种接法（让引擎自己协商格式）再试一次。
     private func startEngineIfNeeded() -> Bool {
+        AudioSessionController.activateIfNeeded()
         if audioEngine.isRunning { return true }
         do {
             try audioEngine.start()

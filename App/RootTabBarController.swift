@@ -233,12 +233,18 @@ final class RootTabBarController: SkeuoViewController {
         present(container, animated: true)
     }
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        PerfProbe.shared.mark("root-layout")
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         PerfProbe.shared.markFirstFrame()
         PerfProbe.shared.attachReport(to: view)
 
-        // 演示队列（读曲库 + 起播）挪到首帧之后：首帧只负责把界面画出来。
+        // 以下都挪到首帧之后：首帧只负责把界面画出来。
+        environment.prepareRemoteCommands()
         if environment.isDemoMode {
             prepareDemoQueue()
         }

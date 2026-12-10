@@ -32,6 +32,10 @@ final class AppEnvironment {
 
     private init() {
         isDemoMode = DemoLibrary.isEnabled
+    }
+
+    /// 锁屏与控制中心的播放控制：首帧之后再注册，不占冷启动时间。
+    func prepareRemoteCommands() {
         NowPlayingController.shared.configureRemoteCommands(engine: engine)
     }
 }

@@ -35,8 +35,10 @@ final class PerfProbe {
     }
 
     /// 记一个启动阶段：调用处只管打点，报告里按顺序输出。
+    /// 同名阶段只记第一次（布局回调会反复触发，不能每次都记）。
     func mark(_ name: String) {
         guard isEnabled else { return }
+        guard !stages.contains(where: { $0.name == name }) else { return }
         let ms = (ProcessInfo.processInfo.systemUptime - processStart) * 1000
         stages.append((name, ms))
     }
