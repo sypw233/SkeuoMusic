@@ -37,9 +37,9 @@ final class NowPlayingViewController: SkeuoViewController {
     /// 导航栏与控制带之间的封面区：封面按 iOS 5 的做法取正方形并居中。
     private let artworkArea = UIView()
     private let bandHighlight = UIView()
-    private let previousButton = SkeuoButton(icon: .previous, style: .plain, iconSize: 20)
-    private let playPauseButton = SkeuoButton(icon: .play, style: .plain, iconSize: 24)
-    private let nextButton = SkeuoButton(icon: .next, style: .plain, iconSize: 20)
+    private let previousButton = SkeuoButton(icon: .previous, style: .plain, iconSize: 26)
+    private let playPauseButton = SkeuoButton(icon: .play, style: .plain, iconSize: 30)
+    private let nextButton = SkeuoButton(icon: .next, style: .plain, iconSize: 26)
     private let airplayButton = SkeuoButton(icon: .airplay, style: .plain, iconSize: 30)
     private let routePicker = AVRoutePickerView()
     private let volumeArea = UIView()
@@ -49,8 +49,6 @@ final class NowPlayingViewController: SkeuoViewController {
     private let systemVolumeView = MPVolumeView(frame: .zero)
 
     private var morePanelHeightConstraint: NSLayoutConstraint?
-    private var artworkWidthConstraint: NSLayoutConstraint?
-    private var artworkHeightConstraint: NSLayoutConstraint?
     private var showsMoreControls = false
     private var isScrubbing = false
     private var eventTask: Task<Void, Never>?
@@ -103,10 +101,8 @@ final class NowPlayingViewController: SkeuoViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
 
-        // iOS 5 的封面是正方形：宽度铺满屏幕，高度与宽度相等，在封面区里垂直居中。
-        let side = max(120, min(view.bounds.width, artworkArea.bounds.height))
-        artworkWidthConstraint?.constant = side
-        artworkHeightConstraint?.constant = side
+        // 封面铺满封面区（约束已写好），不需要在这里改尺寸。
+        // 四块区域的比例由 `NowPlayingLayout` 统一描述，Linux 单测逐条验证它和官方截图一致。
     }
 
     // MARK: - 布局
@@ -208,21 +204,13 @@ final class NowPlayingViewController: SkeuoViewController {
         panelHeight.isActive = true
         morePanelHeightConstraint = panelHeight
 
-        let artworkWidth = artworkView.widthAnchor.constraint(equalToConstant: 320)
-        artworkWidth.isActive = true
-        artworkWidthConstraint = artworkWidth
-
-        let artworkHeight = artworkView.heightAnchor.constraint(equalToConstant: 320)
-        artworkHeight.isActive = true
-        artworkHeightConstraint = artworkHeight
-
         NSLayoutConstraint.activate([
             navBar.topAnchor.constraint(equalTo: view.topAnchor),
             navBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             navBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             navBar.bottomAnchor.constraint(
                 equalTo: view.safeAreaLayoutGuide.topAnchor,
-                constant: SkeuoTheme.Metrics.statusBarHeight + SkeuoTheme.Metrics.playerNavBarHeight
+                constant: SkeuoTheme.Metrics.playerNavBarHeight
             ),
 
             // 面板盖在封面上沿，和 iOS 5「其他音频控制」一致。
@@ -256,8 +244,11 @@ final class NowPlayingViewController: SkeuoViewController {
             artworkArea.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             artworkArea.bottomAnchor.constraint(equalTo: controlBand.topAnchor),
 
-            artworkView.centerXAnchor.constraint(equalTo: artworkArea.centerXAnchor),
+            // 封面铺满整个封面区（官方手册里封面是按长宽比裁切填满的，不是留边的正方形）
             artworkView.topAnchor.constraint(equalTo: artworkArea.topAnchor),
+            artworkView.leadingAnchor.constraint(equalTo: artworkArea.leadingAnchor),
+            artworkView.trailingAnchor.constraint(equalTo: artworkArea.trailingAnchor),
+            artworkView.bottomAnchor.constraint(equalTo: artworkArea.bottomAnchor),
 
             messageLabel.centerXAnchor.constraint(equalTo: artworkView.centerXAnchor),
             messageLabel.centerYAnchor.constraint(equalTo: artworkView.centerYAnchor),
@@ -291,6 +282,7 @@ final class NowPlayingViewController: SkeuoViewController {
             volumeArea.topAnchor.constraint(equalTo: controlBand.bottomAnchor),
             volumeArea.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             volumeArea.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            // 屏幕比 2011 年高，多出来的高度全给底部音量区（纯黑），四块区域首尾相接不留黑边。
             volumeArea.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             volumeArea.heightAnchor.constraint(equalToConstant: SkeuoTheme.Metrics.volumeAreaHeight),
 

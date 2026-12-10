@@ -94,13 +94,14 @@ enum SkeuoTheme {
     }
 
     enum Metrics {
+        // 数值全部来自 SkeuoLayoutTokens（纯 Foundation），Linux 单测与真机共用同一份常量。
         /// 列表类页面导航栏高度（v4 列表设计稿实测 39 点）。
         /// 假状态栏高度（iOS 5 真机 20 点），紧贴在导航栏上方。
-        static let statusBarHeight: CGFloat = 20
-        static let navBarHeight: CGFloat = 44
+        static let statusBarHeight = SkeuoLayoutTokens.statusBarHeight
+        static let navBarHeight = SkeuoLayoutTokens.navBarHeight
         /// 播放页与曲目列表页导航栏高度（v4 更多控制设计稿实测 54 点）。
-        static let playerNavBarHeight: CGFloat = 44
-        static let tabBarHeight: CGFloat = 49
+        static let playerNavBarHeight = SkeuoLayoutTokens.navBarHeight
+        static let tabBarHeight = SkeuoLayoutTokens.tabBarHeight
         static let rowHeight: CGFloat = 44
         /// 深色曲目列表行高（v3 曲目列表设计稿实测约 53 点）。
         static let darkRowHeight: CGFloat = 44
@@ -111,8 +112,8 @@ enum SkeuoTheme {
         static let navIconSize: CGFloat = 20
         static let tabIconSize: CGFloat = 30
         static let minTouchTarget: CGFloat = 44
-        static let controlBandHeight: CGFloat = 46
-        static let volumeAreaHeight: CGFloat = 44
+        static let controlBandHeight = SkeuoLayoutTokens.controlBandHeight
+        static let volumeAreaHeight = SkeuoLayoutTokens.volumeAreaHeight
         static let morePanelHeight: CGFloat = 78
         static let ratingBarHeight: CGFloat = 44
         static let artworkThumbnailSize: CGFloat = 32
