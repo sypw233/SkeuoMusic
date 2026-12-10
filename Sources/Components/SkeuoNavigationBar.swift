@@ -15,7 +15,6 @@ final class SkeuoNavigationBar: UIView {
         colors: SkeuoTheme.Color.navBarGradient,
         locations: SkeuoTheme.Color.navBarGradientLocations
     )
-    private let statusBar = SkeuoStatusBar()
     private let topHighlight = UIView()
     private let bottomShadow = UIView()
     private let barArea = UIView()
@@ -128,11 +127,8 @@ final class SkeuoNavigationBar: UIView {
         barGradient.translatesAutoresizingMaskIntoConstraints = false
         addSubview(barGradient)
 
-        statusBar.translatesAutoresizingMaskIntoConstraints = false
-        // 本应用整屏隐藏系统状态栏（`SkeuoViewController.prefersStatusBarHidden = true`），
-        // 所以这里把 iOS 5 那条状态栏铺满安全区顶部：iPhone SE 上是 20 点（与 2011 完全一致），
-        // 全面屏上是 59 点，内容垂直居中，刘海下方留黑——不会出现两条时钟，也不会留一块空白。
-        addSubview(statusBar)
+        // 状态栏用系统自己的（沉浸式：导航栏底色一直铺到屏幕顶端，系统的白色时间/电量叠在上面），
+        // 不再自绘假状态栏——那样在全面屏上会多出一大块黑色「额头」。
 
         topHighlight.backgroundColor = SkeuoTheme.Color.navBarHighlight
         topHighlight.translatesAutoresizingMaskIntoConstraints = false
@@ -215,13 +211,6 @@ final class SkeuoNavigationBar: UIView {
             barGradient.leadingAnchor.constraint(equalTo: barArea.leadingAnchor),
             barGradient.trailingAnchor.constraint(equalTo: barArea.trailingAnchor),
             barGradient.bottomAnchor.constraint(equalTo: barArea.bottomAnchor),
-
-            statusBar.leadingAnchor.constraint(equalTo: leadingAnchor),
-            statusBar.trailingAnchor.constraint(equalTo: trailingAnchor),
-            // 全面屏 iPhone 上系统自己会画状态栏（时间/电量），再叠一条假状态栏会出现两条时间。
-            // 所以这里只保留系统状态栏：44 点亮面导航栏直接贴在安全区下沿。
-            statusBar.bottomAnchor.constraint(equalTo: barArea.topAnchor),
-            statusBar.heightAnchor.constraint(equalToConstant: SkeuoTheme.Metrics.statusBarHeight),
 
             // 高光线压在 44 点内容区的上沿，也就是 2011 年导航栏顶端那条亮边。
             topHighlight.topAnchor.constraint(equalTo: barArea.topAnchor),
