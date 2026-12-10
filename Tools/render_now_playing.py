@@ -5,6 +5,8 @@
 from PIL import Image, ImageDraw, ImageFont
 import json, subprocess
 
+import sys
+MODE = sys.argv[1] if len(sys.argv) > 1 else "now-playing"
 frames = json.loads(subprocess.check_output(["verify/frameprint/fm"]).decode().strip())
 S = 3
 W, H = 402 * S, 874 * S
@@ -116,5 +118,39 @@ d.rounded_rectangle([int(vs[0] * S), int((ty - track_h / 2) * S), int(knob_x * S
 d.ellipse([int((knob_x - thumb / 2) * S), int((ty - thumb / 2) * S),
            int((knob_x + thumb / 2) * S), int((ty + thumb / 2) * S)], fill=(250, 250, 250), outline=(120, 120, 120))
 
-img.save("verify/geometry-render-now-playing.png")
+if MODE == "more-controls":
+    # 更多控制蒙层：78 点高，压在封面顶部，封面在蒙层后隐约可见
+    panel_h = 78
+    top = a[1]
+    overlay = Image.new("RGBA", (W, int(panel_h * S)), (0, 0, 0, 196))
+    img.paste(Image.alpha_composite(img.crop((0, int(top * S), W, int(top * S) + int(panel_h * S))).convert("RGBA"), overlay).convert("RGB"),
+              (0, int(top * S)))
+    d = ImageDraw.Draw(img)
+    d.line([(0, int(top * S)), (W, int(top * S))], fill=(0, 0, 0))
+    d.text((W / 2, (top + 13) * S), "2 of 9", font=latin(11), fill=(255, 255, 255), anchor="mm")
+    d.text((16 * S, (top + 30) * S), "0:41", font=latin(11), fill=(215, 215, 215), anchor="lm")
+    d.text((W - 16 * S, (top + 30) * S), "-2:15", font=latin(11), fill=(215, 215, 215), anchor="rm")
+    sy2 = top + 30
+    d.rounded_rectangle([int(64 * S), int((sy2 - 1.5) * S), int((W - 64) * S), int((sy2 + 1.5) * S)],
+                        radius=int(1.5 * S), fill=(90, 90, 90))
+    d.rounded_rectangle([int(64 * S), int((sy2 - 1.5) * S), int((64 + (W - 128) * 0.23) * S), int((sy2 + 1.5) * S)],
+                        radius=int(1.5 * S), fill=(215, 215, 215))
+    d.ellipse([int((64 + (W - 128) * 0.23 - 5) * S), int((sy2 - 5) * S),
+               int((64 + (W - 128) * 0.23 + 5) * S), int((sy2 + 5) * S)], fill=(240, 240, 240))
+    iy = top + 58
+    for cx, kind in zip([54, 152, 250, 348], ["repeat", "like", "genius", "shuffle"]):
+        if kind == "repeat":
+            d.arc([int((cx - 9) * S), int((iy - 7) * S), int((cx + 9) * S), int((iy + 7) * S)], 40, 320, fill=(235, 235, 235), width=2 * S)
+        elif kind == "like":
+            d.polygon([(cx * S, (iy + 7) * S), ((cx - 9) * S, (iy - 2) * S), ((cx - 5) * S, (iy - 8) * S),
+                       (cx * S, (iy - 4) * S), ((cx + 5) * S, (iy - 8) * S), ((cx + 9) * S, (iy - 2) * S)], fill=(235, 235, 235))
+        elif kind == "genius":
+            for k in range(3):
+                d.line([(cx * S, (iy - 7 + k * 6) * S), ((cx + 8) * S, (iy - 7 + k * 6) * S)], fill=(235, 235, 235), width=2 * S)
+        else:
+            d.line([((cx - 9) * S, (iy - 6) * S), (cx * S, (iy + 1) * S), ((cx + 9) * S, (iy - 6) * S)], fill=(235, 235, 235), width=2 * S)
+            d.line([((cx - 6) * S, (iy - 2) * S), (cx * S, (iy + 5) * S), ((cx + 6) * S, (iy - 2) * S)], fill=(235, 235, 235), width=2 * S)
+    img.save("verify/geometry-render-more-controls.png")
+else:
+    img.save("verify/geometry-render-now-playing.png")
 print("saved", img.size)
