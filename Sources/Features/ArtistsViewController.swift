@@ -27,6 +27,10 @@ final class ArtistsViewController: SkeuoTablePageViewController {
         tableView.delegate = self
         tableView.sectionHeaderHeight = SkeuoTheme.Metrics.sectionHeaderHeight
         tableView.sectionHeaderTopPadding = 0
+        // iOS 5 艺人页右侧的 A–Z 字母索引：点字母直接跳到该组。
+        tableView.sectionIndexColor = SkeuoTheme.Color.textSecondary
+        tableView.sectionIndexBackgroundColor = .clear
+        tableView.sectionIndexTrackingBackgroundColor = UIColor.white.withAlphaComponent(0.6)
         onSearch = { [weak self] text in
             self?.applyQuery(text)
         }
@@ -113,6 +117,16 @@ extension ArtistsViewController: UITableViewDataSource, UITableViewDelegate {
             showsChevron: true
         )
         return cell
+    }
+
+    /// 右侧字母索引：显示当前有哪些分组字母。
+    func sectionIndexTitles(for tableView: UITableView) -> [String]? {
+        sections.count > 1 ? sections.map { $0.letter } : nil
+    }
+
+    /// 点索引字母：跳到对应分组（找不到就跳到第一组）。
+    func tableView(_ tableView: UITableView, sectionForSectionIndexTitle title: String, at index: Int) -> Int {
+        sections.firstIndex { $0.letter == title } ?? 0
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {

@@ -135,6 +135,17 @@ final class TrackListViewController: SkeuoViewController {
         tableView.reloadData()
     }
 
+    /// 打开曲目列表时把当前播放的那一行滚到屏幕中间（老 iPod 的习惯：一眼看到自己在哪）。
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard let index = engine.currentIndex, index < engine.queueTracks.count else { return }
+        tableView.scrollToRow(
+            at: IndexPath(row: index, section: 0),
+            at: .middle,
+            animated: false
+        )
+    }
+
     private func refreshStars() {
         let rating = engine.currentTrack.map { RatingStore.shared.rating(for: $0.id) } ?? 0
         // 官方手册里五颗星默认就是实心银白星，不是空心线框；

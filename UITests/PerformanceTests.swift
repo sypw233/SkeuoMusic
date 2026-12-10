@@ -73,6 +73,8 @@ final class PerformanceTests: XCTestCase {
 
         let firstFrame = Self.firstFrame(in: text)
         app.terminate()
+        // 上一个进程刚被杀，音频引擎与会话还在收尾；马上重启会把这段时间算进下一次启动。
+        Thread.sleep(forTimeInterval: 3)
         return (text, firstFrame)
     }
 
